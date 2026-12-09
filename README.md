@@ -47,7 +47,8 @@ Working in several projects with several Claude Code sessions and subagents? Sma
 ### Overview
 
 - **Projects → sessions → agents** (and subagents), like channels in Slack. Every session has a conversation: your prompts, Claude's messages, the tools it uses, questions and decisions.
-- **Statuses:** 🟢 working · 🟡 waiting for you · 🔵 idle · 🟠 no signal · 🔴 ↻ loop.
+- **Statuses:** 🟢 working · 🟡 waiting for you · 🔵 idle · 🟠 no signal · 🔴 ↻ loop · 🔴 ⚠ API error (the turn ended on a rate limit, sign-in or server error).
+- **Permission mode** next to the session title: 📝 plan, ✎ accepts edits, 🤖 auto, 🔕 don't ask, and a red ⚠ when Claude runs without permission checks. In auto mode, every step the classifier blocks shows up in the conversation (🛑) and, when you are away, on the phone.
 - **Loops:** the same tool call 3× within the last 12, ping-pong A-B-A-B, or 3 errors in a row.
 - **Git:** branch, worktree, changes (+/−), commits in the session, diff in one click. Smackr only reads git.
 - **☑ Claude's todo list** (how much is done, what it is doing now) and the **🧠 CLAUDE.md** files Claude reads in that project.
@@ -85,7 +86,7 @@ Working in several projects with several Claude Code sessions and subagents? Sma
 
 | What | Needed? | Notes |
 |---|---|---|
-| **Claude Code** | yes | The CLI, signed in. Smackr uses its hooks and status line. Answering Claude's questions from Smackr needs **Claude Code 2.1.85 or newer**; with an older one, answer them in the terminal. For a much older Claude Code, start Smackr with `--basic`. |
+| **Claude Code** | yes | The CLI, signed in. Smackr uses its hooks and status line. Smackr supports **only the current Claude Code (2.1.340 or newer)**: with an older one it does not write its hooks and asks you to run `claude update`. |
 | **Windows 10/11, macOS or Linux** | yes | On Windows, `Smackr.exe` is the easiest. |
 | **Node.js 20+** | only without the `.exe` | `node --version`. Also runs on 18.17+, but is tested on 20 and 22. |
 | **Pro or Max subscription** | for limits | Claude Code reports the 5-hour and weekly limit percentages only with a subscription. Everything else works without one. |
@@ -190,7 +191,7 @@ Everything is turned on in **⏳ Waiting for you** (off by default).
 - **Review** shows every answer with *Edit*; **Submit answers** sends them all at once. A single question with one choice is sent right after you tap it (with a 3-second *Undo*).
 - Keyboard: `1`–`4` pick, `5`/`o` Other, `Space` toggles, `Enter` next/submit, `←`/`→` steps, `Esc` one step back.
 - *Skip — let Claude decide* and *Reply in your own words instead…* are always there. Your answers in progress survive switching views and reloading.
-- Claude receives the answers the official way (needs Claude Code 2.1.85+), exactly as if you had picked them in the terminal.
+- Claude receives the answers the official way, exactly as if you had picked them in the terminal.
 
 **"Always allow" rules** (the ⟳ Always button next to a permission): a Bash command prefix, edits in a folder, a domain for WebFetch — for one project or all of them. Commands containing `&&`, `||`, `;`, `|`, `>`, `` ` `` or `$(…)` **never** pass a rule, and risky commands (`rm -r…`, `git push --force`, `curl … | sh`, `DROP TABLE`…) cannot be allowed permanently.
 
@@ -248,7 +249,6 @@ Smackr is in **English** by default. To switch to **Croatian (Hrvatski)**: ⚙ �
 | `--no-tailscale` | do not set up Tailscale Serve |
 | `--no-hooks` | leave the hooks alone |
 | `--no-statusline` | do not connect to the status line |
-| `--basic` | only the basic hooks (older Claude Code versions) |
 | `--lan` | access from the home network with a token |
 
 | Environment variable | Default | |
@@ -299,6 +299,7 @@ Then delete `Smackr.exe` / `smackr.js` and, if you like, the `~/.smackr` folder.
 | No sessions at all | Fully close and reopen Claude Code. Smackr shows a hook check. |
 | "Port 4777 is in use" | Probably an old Smackr is still running — close it (Task Manager → `node.exe` / `Smackr.exe`) or set `SMACKR_PORT`. |
 | The phone cannot open Smackr | Is Tailscale on, on both devices, with the same account? Is the device paired (📱 Devices)? |
+| "Claude Code … is too old" | Smackr supports only the current Claude Code. Run `claude update`, then restart Smackr (or ⚙ → *Write hooks*). |
 | No limit percentage | Needs Pro/Max and at least one message in a session; check that the status line is connected (⚙). |
 | "claude not found" when starting a session | Set `SMACKR_CLAUDE` to the path of `claude.exe` / `claude.cmd`. |
 | Claude Code runs in WSL | Run Smackr in WSL too (the settings are different there). |

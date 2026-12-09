@@ -1,6 +1,20 @@
 # Changelog
 
-## 3.3.0 — Question wizard, answered the official way
+## 3.3.0 — Question wizard, answered the official way; Claude Code catch-up
+
+- **Only the current Claude Code is supported (2.1.340 or newer).** At startup Smackr runs `claude --version`; with an
+  older Claude Code it does **not** write its hooks and says "run `claude update`" (console, a red bar in the app,
+  ⚙ diagnostics; the ⚙ *Write hooks* button checks again). If `claude` is not on PATH, the version is not checked.
+  `--basic` (the reduced hook set for old versions) is removed.
+- **API errors are visible** (`StopFailure`): the agent's status becomes "⚠ API error" (red), the conversation shows
+  the error (details redacted), and a notification goes out on every channel (ntfy shows the details only with
+  "details" on).
+- **Permission mode chip** next to the session title: 📝 plan, ✎ accepts edits, 🤖 auto, 🔕 don't ask, and a red
+  "⚠ no permission checks" for `bypassPermissions`.
+- **Auto mode blocks are visible** (`PermissionDenied`): "🛑 Auto mode blocked: <tool> — <reason>" in the
+  conversation; the call counts as failed (towards "consecutive errors"); a notification when you are away.
+- New hook events in `settings.json`: `StopFailure`, `PermissionDenied` (an existing install is upgraded at start).
+- Tests run against a fake `claude --version` (`FAKE_CLAUDE_VERSION`), never the real Claude Code.
 
 - **Claude's questions (`AskUserQuestion`) open as a wizard**, like in the terminal, on the computer and the phone:
   one step per question (the header is the tab, ✓ when answered), options with descriptions, **Other…** for your own

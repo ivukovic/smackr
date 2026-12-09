@@ -76,7 +76,7 @@ function show(title, body, decide) {
 function notify(kind, s, a, detail) {
   const c = cfg();
   if (!c.desktop || (kind === 'done' && !c.desktopDone)) return;
-  const key = s.id + '|' + a.id + '|' + kind,
+  const key = s.id + '|' + a.id + '|' + kind + (kind === 'alert' ? detail.sub : ''),
     t = C.clock.now();
   if (last.get(key) > t - 30e3) return; // PermissionRequest + Notification for the same request = one notification
   last.set(key, t);
@@ -92,12 +92,14 @@ function notify(kind, s, a, detail) {
     );
   } else if (kind === 'loop') show(`↻ ${proj}${who}: ` + tr('loop'), detail || tr('The agent keeps repeating the same steps.'));
   else if (kind === 'done') show(`✓ ${proj}: ` + tr('done'), s.title || tr('Claude is waiting for the next prompt.'));
+  else if (kind === 'alert') show(...require('./ntfy').alertText(detail.sub, proj, who, detail.text));
 }
 
 function start() {
   state.on('waiting', (s, a) => notify('waiting', s, a));
   state.on('loop', (s, a, msg) => notify('loop', s, a, msg));
   state.on('done', (s, a) => notify('done', s, a));
+  state.on('alert', (s, a, sub, text) => notify('alert', s, a, { sub, text }));
 }
 
 module.exports = {

@@ -24,6 +24,8 @@ const HANDLERS = {
   ...require('./events/subagents').handlers,
 };
 
+const MODES = new Set(['default', 'plan', 'acceptEdits', 'auto', 'dontAsk', 'bypassPermissions']);
+
 /** handle one hook event @param {HookEvent} p @returns {boolean} */
 function handle(p) {
   const ev = p && p.hook_event_name;
@@ -33,6 +35,8 @@ function handle(p) {
   const s = getSession(p);
   s.lastAt = ts;
   if (s.ended && ev !== 'SessionEnd') s.ended = false;
+  // permission mode (Shift+Tab, --permission-mode): not every event carries it, so keep the last one seen
+  if (MODES.has(p.permission_mode)) s.mode = p.permission_mode;
   const h = HANDLERS[ev];
   if (h) h(s, p, ts); // unknown event: recorded in diagnostics, but does not change state
   changed();

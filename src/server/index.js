@@ -55,7 +55,18 @@ function create({ lan = false, token = C.env('TOKEN') || '', tsUsers = C.env('TS
       }
     }, 150).unref();
   }
-  const snap = () => ({ ...state.snapshot(), approve: approve.cfg().enabled, away: approve.cfg().away, devRev: devices.rev() });
+  // tooOld: the installed Claude Code is below the supported minimum → the UI shows "run claude update"
+  const tooOld = () => {
+    const c = require('../hook/claude-version').last();
+    return c && c.ok === false ? { version: c.version, min: c.min } : null;
+  };
+  const snap = () => ({
+    ...state.snapshot(),
+    approve: approve.cfg().enabled,
+    away: approve.cfg().away,
+    devRev: devices.rev(),
+    claudeTooOld: tooOld(),
+  });
   const tsUrl = () => {
     const h = tailscale.host();
     return (ctx.ts.url || (h ? 'https://' + h : '')).replace(/\/$/, '');
@@ -83,6 +94,7 @@ function create({ lan = false, token = C.env('TOKEN') || '', tsUsers = C.env('TS
       cli: C.CLI,
       exe: C.IS_EXE,
       hooks: hooks.status(),
+      claudeCode: require('../hook/claude-version').last(),
       statusline: hooks.statuslineStatus(),
       hookLast,
       hookErrors,

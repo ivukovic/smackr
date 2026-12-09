@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Backlog — each row becomes its own spec when picked up |
+| Status | Priority 1 done in 3.3.0 (#1 via spec 001, #2–#4 implemented from this page); the rest is backlog |
 | Checked against | `https://code.claude.com/docs/en/hooks` and `…/agent-sdk/user-input` on 2026-12-09 |
 
 Smackr was built on the hook set of mid-2026. Claude Code now documents **34 hook events** and several new output fields.
@@ -39,9 +39,20 @@ Code before it is built.
 | 14 | **HTTP hooks** (the input is the POST body instead of stdin) | *investigate*: Claude Code could post straight to Smackr instead of starting `node` for every event — faster on Windows. Check timeouts and whether long-poll waiting works; keep the command hook as default |
 | 15 | `PostToolBatch` | One update per parallel batch instead of many — less UI churn |
 
+## Done in 3.3.0 — notes
+
+- #2 `StopFailure`: agent status `error` ("⚠ API error"), feed item `kind: 'error'` with `error` + redacted
+  `error_details`, state event `alert` (`apierror`) → ntfy / Web Push / desktop.
+- #3 `permission_mode`: the last value seen is kept on the session (`mode`; not every event carries it); chip in the
+  session header, red for `bypassPermissions`.
+- #4 `PermissionDenied`: handled as a failed call (error streak) + feed item with `reason`; `alert` (`denied`) only in
+  away mode. No automatic `retry` (left for later).
+- Minimum version: **2.1.340** (Igor, 2026-12-09: "the latest that exists"); below it Smackr does not write hooks
+  (an older Claude Code shows a dialog for unknown hook events). Version from `claude --version` at startup.
+
 ## Rules for every item
 
-- Older Claude Code versions must keep working: new events are optional, old parsing stays as fallback.
-- New events are added to `hook/install.js` only for versions that support them (`claude --version`, see spec 001 §4.3).
+- ~~Older Claude Code versions must keep working~~ — replaced (Igor, 2026-12-09): only the current Claude Code is
+  supported; `hook/claude-version.js` holds the minimum, raise it when a new item needs a newer Claude Code.
 - Every new event gets a fixture-based state test and, where it changes hook output, an E2E test through the real hook.
 - No new runtime dependencies; all UI text through `t()` + `hr.json`.

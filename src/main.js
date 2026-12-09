@@ -76,11 +76,23 @@ function start() {
   fs.mkdirSync(C.DATA_DIR, { recursive: true });
   cleanupOldWindowsInstall(log);
   if (autostart.migrateLegacy()) log.info('  Autostart moved from Claude Radar to Smackr.');
-  if (!has('--no-hooks')) {
+  const cc = require('./hook/claude-version').check();
+  if (cc.ok === false)
+    log.error(
+      '  Claude Code ' +
+        cc.version +
+        ' is too old — Smackr needs ' +
+        cc.min +
+        ' or newer.\n' +
+        '             Run `claude update`, then start Smackr again. Hooks were NOT written.',
+    );
+  else if (!cc.found) log.info('  Claude Code: not found on PATH — its version was not checked (Smackr needs ' + cc.min + '+)');
+  else log.info('  Claude Code: ' + (cc.version || '?') + (cc.ok ? ' ✓' : ''));
+  if (!has('--no-hooks') && cc.ok !== false) {
     const hs = hooks.status();
     if (!hs.installed) {
       try {
-        hooks.write(true, { basic: has('--basic') });
+        hooks.write(true);
         log.info('  Hooks:     written to ' + C.SETTINGS_FILE + '  →  restart Claude Code');
       } catch (e) {
         log.error('  Hooks:     ERROR — ' + e.message);
@@ -197,7 +209,7 @@ function help() {
       '  ' + C.CLI + ' build-exe       build a standalone Smackr.exe',
       '  ' + C.CLI + ' version',
       '',
-      '  Options: --no-open  --no-tailscale  --no-hooks  --no-statusline  --basic  --lan',
+      '  Options: --no-open  --no-tailscale  --no-hooks  --no-statusline  --lan',
     ].join('\n'),
   );
 }

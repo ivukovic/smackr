@@ -18,6 +18,7 @@ const DEF = {
   loop: true,
   done: true,
   stuck: false,
+  alert: true,
   details: false,
   click: '',
 };
@@ -62,6 +63,7 @@ function update(patch) {
     'loop',
     'done',
     'stuck',
+    'alert',
     'details',
     'click',
     'desktop',
@@ -100,7 +102,7 @@ async function send(c, title, message, priority, tags, actions) {
 function push(kind, s, a, detail) {
   const c = cfg();
   if (!c || !c[kind]) return;
-  const key = s.id + '|' + a.id + '|' + kind,
+  const key = s.id + '|' + a.id + '|' + kind + (kind === 'alert' ? detail.sub : ''),
     t = C.clock.now();
   if (lastPush.get(key) > t - 60e3) return; // the same notification at most once a minute
   lastPush.set(key, t);
@@ -127,6 +129,7 @@ function push(kind, s, a, detail) {
       3,
       ['warning'],
     ],
+    alert: kind === 'alert' ? [...alertText(detail.sub, proj, who, c.details ? detail.text : ''), 4, ['warning']] : null,
   }[kind];
   // notification button: reply right away in the Claude app (Remote Control)
   let actions =
@@ -161,6 +164,7 @@ function start() {
   state.on('waiting', (s, a) => later('waiting', s, a));
   state.on('done', (s, a) => later('done', s, a));
   state.on('loop', (s, a, msg) => push('loop', s, a, msg));
+  state.on('alert', (s, a, sub, text) => push('alert', s, a, { sub, text }));
   timer = setInterval(() => {
     const c = cfg();
     if (!c || !c.stuck) return;
@@ -192,4 +196,14 @@ async function test() {
   }
 }
 
-module.exports = { start, stop, test, update, publicCfg, cfg, DEF };
+/**
+ * Title and text of an alert (API error, auto mode blocked a step); without text a generic sentence.
+ * @returns {[string, string]}
+ */
+function alertText(sub, proj, who, text) {
+  return sub === 'apierror'
+    ? [`⚠ ${proj}${who}: ` + tr('API error'), text || tr('Claude stopped because of an API error.')]
+    : [`🛑 ${proj}${who}: ` + tr('blocked by auto mode'), text || tr('Auto mode blocked a step.')];
+}
+
+module.exports = { start, stop, test, update, publicCfg, cfg, alertText, DEF };

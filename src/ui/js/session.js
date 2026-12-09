@@ -37,7 +37,7 @@ export function header() {
     return;
   }
   $('ttl').innerHTML =
-    `<b><span style="color:var(--dim)">#</span> ${esc(s.projectName)} <span style="color:var(--dim);font-weight:400">›</span> ${esc(s.title || t('new session'))}${ctxBadge(s)}</b><small>${esc(s.cwd)} · ${s.agents.length === 1 ? t('1 agent') : t('{n} agents', { n: s.agents.length })}${s.model ? ' · ' + esc(s.model) : ''} · ${s.ended ? t('closed') : t('active {ago}', { ago: ago(s.lastAt) })}</small>${gitBar(s)}`;
+    `<b><span style="color:var(--dim)">#</span> ${esc(s.projectName)} <span style="color:var(--dim);font-weight:400">›</span> ${esc(s.title || t('new session'))}${ctxBadge(s)}${modeChip(s)}</b><small>${esc(s.cwd)} · ${s.agents.length === 1 ? t('1 agent') : t('{n} agents', { n: s.agents.length })}${s.model ? ' · ' + esc(s.model) : ''} · ${s.ended ? t('closed') : t('active {ago}', { ago: ago(s.lastAt) })}</small>${gitBar(s)}`;
   loadGit(s);
   $('members').innerHTML = s.agents.map(a => av(a.name, a.id, a.status)).join('');
   const wa = waitingAgents(s)[0];
@@ -172,6 +172,17 @@ $('sheet').addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') $('sheet').classList.remove('show');
 });
+// permission mode of the session: how much Claude may do alone (nothing shown for the default mode)
+function modeChip(s) {
+  const M = {
+    plan: [t('📝 plan mode'), t('Plan mode: Claude only reads and plans, it does not change anything')],
+    acceptEdits: [t('✎ accepts edits'), t('Claude edits files without asking; commands still ask')],
+    auto: [t('🤖 auto mode'), t('Auto mode: a classifier approves safe steps, so few permission requests reach Smackr')],
+    dontAsk: [t('🔕 don’t ask'), t('Only pre-approved tools run; everything else is denied without asking')],
+    bypassPermissions: [t('⚠ no permission checks'), t('bypassPermissions: Claude runs every tool without asking')],
+  }[s.mode];
+  return M ? `<span class="mchip ${s.mode === 'bypassPermissions' ? 'danger' : ''}" title="${esc(M[1])}">${esc(M[0])}</span>` : '';
+}
 function ctxBadge(s) {
   if (s.ctx == null) return '';
   const p = Math.round(s.ctx),
@@ -233,6 +244,7 @@ export function renderSessionFeed() {
           : '');
     } else if (f.kind === 'loop')
       body = `<div class="call loop"><span class="q">${/^[🛡💸]/u.test(f.text) ? '' : '↻ ' + t('Loop') + ': '}${hl(f.text)}</span></div>`;
+    else if (f.kind === 'error') body = `<div class="call risky"><span class="q">${hl(f.text)}</span></div>`;
     else if (f.kind === 'done')
       body = `<div class="done">✓ ${hl(f.req && a && a.req === f.req ? t('Done — waiting for your next task (type it below).') : f.text)}</div>`;
     else if (f.kind === 'question') {

@@ -3,6 +3,7 @@
 const i18n = require('../../i18n');
 const { t } = i18n;
 const hooks = require('../../hook/install');
+const claudeVersion = require('../../hook/claude-version');
 const autostart = require('../../win/autostart');
 const ntfy = require('../../notify/ntfy');
 const webpush = require('../../notify/webpush');
@@ -22,7 +23,16 @@ module.exports = function settings(r, app) {
     };
   r.post(
     '/api/hooks',
-    withInfo(b => hooks.write(b.action !== 'uninstall')),
+    withInfo(b => {
+      const install = b.action !== 'uninstall';
+      // checked again here, so after `claude update` the ⚙ button works without restarting Smackr
+      const cc = install ? claudeVersion.check() : null;
+      if (cc && cc.ok === false)
+        throw new Error(
+          t('Claude Code {version} is too old — run claude update (Smackr needs {min} or newer)', { version: cc.version, min: cc.min }),
+        );
+      hooks.write(install);
+    }),
   );
   r.post(
     '/api/autostart',

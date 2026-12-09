@@ -73,6 +73,7 @@ function sessionView(s, t) {
     seq: s.seq || 0,
     last: lastLine(s),
     goal: s.goal || null,
+    mode: s.mode || null,
     looping: s.looping || null,
     todos: s.todos && s.todos.length ? s.todos : null,
     ...(decorate ? decorate(s) : {}),

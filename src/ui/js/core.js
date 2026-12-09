@@ -17,6 +17,7 @@ export const STN = {
   working: t('working'),
   waiting: t('waiting for you'),
   stuck: t('no signal'),
+  error: t('API error'),
   idle: t('idle'),
   done: t('finished'),
   ended: t('closed'),

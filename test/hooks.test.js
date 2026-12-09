@@ -111,12 +111,28 @@ test('backup before a change, at most 10', () => {
   assert.ok(b.length >= 1 && b.length <= 10, String(b.length));
 });
 
-test('basic (--basic) set of events', () => {
-  hooks.write(true, { basic: true });
-  const st = hooks.status();
-  assert.equal(st.installed, true);
-  assert.equal(st.basic, true);
-  assert.equal(read().hooks.SubagentStart, undefined);
+test('StopFailure and PermissionDenied are installed; an install without them counts as not installed', () => {
+  hooks.write(true);
+  const h = read().hooks;
+  assert.equal(h.StopFailure[0].matcher, undefined);
+  assert.equal(h.PermissionDenied[0].matcher, '*');
+  assert.equal(h.PermissionDenied[0].hooks[0].timeout, 5);
+  // an older Smackr install (without the new events) is upgraded on the next start
+  const cfg = read();
+  delete cfg.hooks.StopFailure;
+  delete cfg.hooks.PermissionDenied;
+  fs.writeFileSync(F, JSON.stringify(cfg));
+  assert.equal(hooks.status().installed, false);
+  assert.equal(hooks.status().foreign, true);
+  hooks.write(true);
+  assert.equal(hooks.status().installed, true);
+  assert.equal(radarCount(read()), hooks.TOOL_EVENTS.length + hooks.OTHER_EVENTS.length);
+});
+
+test('the Claude Code version is parsed from `claude --version`', () => {
+  const v = require('../src/hook/claude-version');
+  assert.deepEqual(v.parse('2.1.340 (Claude Code)'), [2, 1, 340]);
+  assert.equal(v.parse('command not found'), null);
 });
 
 test('hook command: forward slashes, quotes around the path', () => {

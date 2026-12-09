@@ -102,3 +102,16 @@ test('ntfy is down → the error is logged, Smackr keeps working', async () => {
   assert.equal(r.ok, false);
   assert.ok(state.get('f'));
 });
+
+test('API error → alert right away, without the error details unless "details" is on', async () => {
+  ev('e', 'UserPromptSubmit', { prompt: 'x' });
+  ev('e', 'StopFailure', { error: 'server_error', error_details: 'upstream 529 SECRETDETAIL' });
+  await waitFor(() => got.length === 1);
+  assert.match(got[0].body.title, /shop: API error/);
+  assert.equal(got[0].body.message, 'Claude stopped because of an API error.');
+  assert.doesNotMatch(JSON.stringify(got[0].body), /SECRETDETAIL/);
+  push.update({ details: true });
+  ev('f', 'StopFailure', { error: 'server_error', error_details: 'upstream 529' });
+  await waitFor(() => got.length === 2);
+  assert.match(got[1].body.message, /API error server_error — upstream 529/);
+});

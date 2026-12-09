@@ -263,3 +263,51 @@ test('tool statistics: calls, errors, average duration, persistent', () => {
   state.load();
   assert.equal(state.toolStats(7)['/w/p'].tools.find(x => x.tool === 'Bash').n, 4);
 });
+
+test('StopFailure: the agent shows an API error, the conversation gets the error, an alert goes out', () => {
+  const alerts = [];
+  state.on('alert', (s, a, kind, text) => alerts.push({ kind, text }));
+  ev('UserPromptSubmit', { prompt: 'Refactor' });
+  ev('StopFailure', { error: 'rate_limit', error_details: '429 Too Many Requests key=sk-ant-abcdefghijklmnopqrstuvwxyz123456' });
+  assert.equal(agent().status, 'error');
+  assert.match(agent().detail, /API error: rate_limit/);
+  const f = state.sessionFeed(SID).feed.find(x => x.kind === 'error');
+  assert.match(f.text, /Claude stopped: API error rate_limit — 429 Too Many Requests/);
+  assert.doesNotMatch(f.text, /sk-ant-abcdef/, 'error details are redacted');
+  assert.deepEqual(
+    alerts.map(x => x.kind),
+    ['apierror'],
+  );
+  ev('UserPromptSubmit', { prompt: 'try again' });
+  assert.equal(agent().status, 'working', 'the next prompt clears the error');
+});
+
+test('PermissionDenied (auto mode): the call fails, counts as an error, shows the reason; alert only when away', () => {
+  const alerts = [];
+  state.on('alert', (s, a, kind) => alerts.push(kind));
+  ev('UserPromptSubmit', { prompt: 'clean up' });
+  const call = { tool_name: 'Bash', tool_use_id: 'b1', tool_input: { command: 'rm -rf /tmp/build' } };
+  ev('PreToolUse', call);
+  ev('PermissionDenied', { ...call, permission_mode: 'auto', reason: '[Irreversible Local Destruction]' });
+  const f = state.sessionFeed(SID).feed;
+  assert.equal(f.find(x => x.kind === 'tool').state, 'err');
+  assert.match(f.find(x => x.kind === 'error').text, /Auto mode blocked: Bash rm -rf \/tmp\/build — \[Irreversible Local Destruction\]/);
+  assert.match(agent().detail, /blocked by auto mode: Bash/);
+  assert.deepEqual(alerts, [], 'at the computer: no alert');
+  require('../src/control/approve').update({ away: true });
+  ev('PreToolUse', { ...call, tool_use_id: 'b2' });
+  ev('PermissionDenied', { ...call, tool_use_id: 'b2', reason: '[Irreversible Local Destruction]' });
+  require('../src/control/approve').update({ away: false });
+  assert.deepEqual(alerts, ['denied']);
+});
+
+test('permission mode: the last one seen is kept (not every event carries it); unknown values are ignored', () => {
+  ev('UserPromptSubmit', { prompt: 'x', permission_mode: 'acceptEdits' });
+  assert.equal(state.snapshot().sessions[0].mode, 'acceptEdits');
+  ev('Notification', { message: 'hi' });
+  assert.equal(state.snapshot().sessions[0].mode, 'acceptEdits');
+  ev('PreToolUse', { tool_name: 'Read', tool_input: {}, permission_mode: 'bypassPermissions' });
+  assert.equal(state.snapshot().sessions[0].mode, 'bypassPermissions');
+  ev('PreToolUse', { tool_name: 'Read', tool_input: {}, permission_mode: '<script>' });
+  assert.equal(state.snapshot().sessions[0].mode, 'bypassPermissions');
+});

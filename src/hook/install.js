@@ -12,23 +12,19 @@ const HOOK_CMD = (C.IS_EXE ? C.quoteIfSpace(fwd(C.SELF)) : 'node "' + fwd(C.SELF
 const isRadarHook = c =>
   /\shook --(smackr|claude-radar)\b|radar-hook\.js|(claude-?radar|smackr)[^"\s]*\.(js|exe)"?\s+hook\b/i.test(String(c || ''));
 
-const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest'];
+// tool events get matcher '*'; PermissionDenied = auto mode blocked a call (Claude Code 2.1.340+, see claude-version.js)
+const TOOL_EVENTS = ['PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PermissionRequest', 'PermissionDenied'];
 const OTHER_EVENTS = [
   'SessionStart',
   'SessionEnd',
   'UserPromptSubmit',
   'Notification',
   'Stop',
+  'StopFailure',
   'SubagentStart',
   'SubagentStop',
   'PreCompact',
 ];
-const BASIC_TOOL = ['PreToolUse', 'PostToolUse'];
-const BASIC_OTHER = ['SessionStart', 'SessionEnd', 'UserPromptSubmit', 'Notification', 'Stop', 'SubagentStop', 'PreCompact'];
-
-function events(basic) {
-  return basic ? { tool: BASIC_TOOL, other: BASIC_OTHER } : { tool: TOOL_EVENTS, other: OTHER_EVENTS };
-}
 
 function read(file = C.SETTINGS_FILE) {
   if (!fs.existsSync(file)) return { cfg: {}, raw: null };
@@ -44,16 +40,15 @@ function status(file = C.SETTINGS_FILE, cmd = HOOK_CMD) {
     const h = cfg.hooks || {};
     const has = ev => (h[ev] || []).some(g => (g.hooks || []).some(x => x.command === cmd));
     const full = [...OTHER_EVENTS, ...TOOL_EVENTS].every(has);
-    const basic = [...BASIC_OTHER, ...BASIC_TOOL].every(has);
     const any = Object.values(h).some(arr => Array.isArray(arr) && arr.some(g => (g.hooks || []).some(x => isRadarHook(x.command))));
-    return { installed: full || basic, basic: basic && !full, foreign: any && !(full || basic), file, cmd };
+    return { installed: full, foreign: any && !full, file, cmd };
   } catch (e) {
     return { installed: false, error: e.message, file, cmd };
   }
 }
 
 // install=true → replace/add Smackr hooks; false → only remove
-function write(install, { file = C.SETTINGS_FILE, cmd = HOOK_CMD, basic = false, backupDir = C.DATA_DIR } = {}) {
+function write(install, { file = C.SETTINGS_FILE, cmd = HOOK_CMD, backupDir = C.DATA_DIR } = {}) {
   let cfg, raw;
   try {
     ({ cfg, raw } = read(file));
@@ -75,14 +70,13 @@ function write(install, { file = C.SETTINGS_FILE, cmd = HOOK_CMD, basic = false,
     if (!cfg.hooks[ev].length) delete cfg.hooks[ev];
   }
   if (install) {
-    const e = events(basic);
-    for (const ev of [...e.other, ...e.tool]) {
+    for (const ev of [...OTHER_EVENTS, ...TOOL_EVENTS]) {
       // PermissionRequest can wait for your decision from Smackr (up to 30 min); the others finish in a fraction of a second
       // these can wait for your decision from Smackr (up to ~30 min); the hook exits right away when nothing is waiting
       const entry = {
         hooks: [{ type: 'command', command: cmd, timeout: ['PermissionRequest', 'PreToolUse', 'Stop'].includes(ev) ? 1800 : 5 }],
       };
-      if (e.tool.includes(ev)) entry.matcher = '*';
+      if (TOOL_EVENTS.includes(ev)) entry.matcher = '*';
       (cfg.hooks[ev] = cfg.hooks[ev] || []).push(entry);
     }
   }

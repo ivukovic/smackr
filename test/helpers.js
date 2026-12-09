@@ -6,6 +6,14 @@ const path = require('path');
 const http = require('http');
 const net = require('net');
 
+/** test/fixtures/fake-claude, on Windows behind a claude.cmd like npm's */
+function fakeClaude(dir) {
+  const js = path.join(__dirname, 'fixtures', 'fake-claude');
+  if (process.platform !== 'win32') return js;
+  const cmd = path.join(dir, 'claude.cmd');
+  fs.writeFileSync(cmd, '@"' + process.execPath + '" "' + js + '" %*\r\n');
+  return cmd;
+}
 function sandbox(name = 'radar') {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), name + '-'));
   const env = {
@@ -16,6 +24,8 @@ function sandbox(name = 'radar') {
     APPDATA: path.join(root, 'appdata'),
   };
   fs.mkdirSync(env.CLAUDE_CONFIG_DIR, { recursive: true });
+  // `claude --version` at startup answers from the fake (FAKE_CLAUDE_VERSION), never from a real Claude Code
+  env.SMACKR_CLAUDE = fakeClaude(root);
   return { root, env };
 }
 function useSandbox(sb, port) {

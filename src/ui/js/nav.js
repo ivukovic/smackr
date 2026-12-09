@@ -4,6 +4,7 @@ import { $, S, activeLoop, esc, isOld, waitingAgents } from './core.js';
 function sessionState(s) {
   if (waitingAgents(s).length) return 'waiting';
   if (s.agents.some(activeLoop)) return 'loop';
+  if (s.agents.some(a => a.status === 'error')) return 'error';
   if (s.agents.some(a => a.status === 'stuck')) return 'stuck';
   if (s.agents.some(a => a.status === 'working')) return 'working';
   return isOld(s) ? 'ended' : 'idle';
@@ -12,6 +13,7 @@ const SDOT = {
   waiting: 'var(--wait)',
   loop: 'var(--loop)',
   stuck: 'var(--stuck)',
+  error: '#f87171',
   working: 'var(--work)',
   idle: 'var(--dim2)',
   ended: '#3b2f5e',

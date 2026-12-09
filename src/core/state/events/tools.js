@@ -1,12 +1,13 @@
 'use strict';
 // Tool calls: start (PreToolUse), end (PostToolUse / failure), loops, subagents started by the Task tool.
 const C = require('../../../config');
-const { short } = require('../../redact');
+const { short, redact } = require('../../redact');
 const { summarize, isError } = require('../../describe');
 const { sig, detectLoop } = require('../../loops');
 const { trackTodos, taskCreated } = require('../../todos');
 const stats = require('../../tool-stats');
 const rules = require('../../../control/rules');
+const approve = require('../../../control/approve');
 const { t } = require('../../../i18n');
 const { store, now, emit, newAgent, resolveAgent, setStatus, feed, feedItem } = require('../store');
 const control = require('./control');
@@ -172,6 +173,19 @@ const handlers = {
   },
 };
 handlers.PostToolUseFailure = handlers.PostToolUse;
+
+/** auto mode's classifier blocked a call: the call fails (counts towards "consecutive errors") and it shows in the feed */
+handlers.PermissionDenied = (s, p, ts) => {
+  handlers.PostToolUse(s, { ...p, hook_event_name: 'PostToolUseFailure' }, ts);
+  const a = resolveAgent(s, p);
+  const tool = String(p.tool_name || '?');
+  const reason = short(redact(String(p.reason || '')), 200);
+  const text = t('🛑 Auto mode blocked: {what} — {reason}', { what: tool + ' ' + short(summarize(tool, p.tool_input), 120), reason });
+  a.detail = t('🛑 blocked by auto mode: {tool}', { tool });
+  feed(s, { kind: 'error', agent: a.id, text });
+  // the phone only buzzes when you are away (at the computer you see it in the terminal)
+  if (approve.cfg().away) emit('alert', s, a, 'denied', text);
+};
 
 /** would this PreToolUse be a repeat? (does not change state) — for the loop guard @param {HookEvent} p */
 function peekLoop(p) {

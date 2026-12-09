@@ -173,21 +173,23 @@ const last = new Map();
 function notify(kind, s, a, detail) {
   if (!subs().length) return;
   const c = require('./ntfy').cfg() || {}; // honours the same notification-kind settings as ntfy
-  const want = { waiting: c.waiting !== false, loop: c.loop !== false, done: !!c.done, stuck: !!c.stuck };
+  const want = { waiting: c.waiting !== false, loop: c.loop !== false, done: !!c.done, stuck: !!c.stuck, alert: c.alert !== false };
   if (!want[kind]) return;
-  const key = s.id + '|' + a.id + '|' + kind,
+  const key = s.id + '|' + a.id + '|' + kind + (kind === 'alert' ? detail.sub : ''),
     t = C.clock.now();
   if (last.get(key) > t - 30e3) return;
   last.set(key, t);
   const proj = state.baseName(s.project),
     who = a.parent ? ' / ' + a.name : '';
   const ap = kind === 'waiting' ? require('../control/approve').forAgent(s.id, a.id, 'perm') : null;
-  const P = {
-    waiting: { title: `⏳ ${proj}${who} ` + tr('is waiting for you'), body: a.waitMsg || tr('Claude needs your answer.') },
-    loop: { title: `↻ ${proj}${who}: ` + tr('loop'), body: detail || tr('The agent keeps repeating the same steps.') },
-    done: { title: `✓ ${proj}: ` + tr('done'), body: s.title || tr('Claude is waiting for the next prompt.') },
-    stuck: { title: `⚠ ${proj}${who}: ` + tr('no signal'), body: tr('The agent has not reported for a while.') },
-  }[kind];
+  const P =
+    {
+      waiting: { title: `⏳ ${proj}${who} ` + tr('is waiting for you'), body: a.waitMsg || tr('Claude needs your answer.') },
+      loop: { title: `↻ ${proj}${who}: ` + tr('loop'), body: detail || tr('The agent keeps repeating the same steps.') },
+      done: { title: `✓ ${proj}: ` + tr('done'), body: s.title || tr('Claude is waiting for the next prompt.') },
+      stuck: { title: `⚠ ${proj}${who}: ` + tr('no signal'), body: tr('The agent has not reported for a while.') },
+      alert: null,
+    }[kind] || alertPayload(proj, who, detail);
   sendAll(
     { ...P, tag: key, kind, session: s.id, token: ap ? ap.token : null, url: '/', labels: labels() },
     { urgency: kind === 'waiting' ? 'high' : 'normal' },
@@ -197,6 +199,12 @@ function start() {
   state.on('waiting', (s, a) => notify('waiting', s, a));
   state.on('loop', (s, a, m) => notify('loop', s, a, m));
   state.on('done', (s, a) => notify('done', s, a));
+  state.on('alert', (s, a, sub, text) => notify('alert', s, a, { sub, text }));
+}
+// push payloads leave the computer (through the browser's push service, end-to-end encrypted) — the text stays short
+function alertPayload(proj, who, detail) {
+  const [title, body] = require('./ntfy').alertText(detail.sub, proj, who, detail.text);
+  return { title, body };
 }
 
 module.exports = {

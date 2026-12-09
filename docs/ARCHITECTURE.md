@@ -31,11 +31,12 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 | | `assets.js` | UI files from `src/ui` (replaced with embedded content in the build) |
 | `hook/` | `runner.js` | what Claude Code runs for every event: sends the event, waits for a decision if needed, prints the answer |
 | | `install.js` | writes/removes the hooks and the status line in `~/.claude/settings.json` (with backups) |
+| | `claude-version.js` | `claude --version` at startup; below the minimum (current Claude Code only) the hooks are not written |
 | | `statusline.js` | forwards the limits (5 h / weekly), context and model; prints your old status line |
 | `core/state/` | `index.js` | entry point: `handle(event)` sends the event to the right module in `events/` |
 | | `store.js` | storage (sessions, agents, conversation), listeners, basic operations |
-| | `events/session.js` | session start, your prompt (`/goal`, `/loop`), Claude done, compaction, end |
-| | `events/tools.js` | tool start and end, loops, subagents started by the Task tool |
+| | `events/session.js` | session start, your prompt (`/goal`, `/loop`), Claude done, API error (`StopFailure`), compaction, end |
+| | `events/tools.js` | tool start and end, loops, subagents started by the Task tool, auto mode blocks (`PermissionDenied`) |
 | | `events/control.js` | permissions, Claude's questions, plans, your decisions, ⏹ and budget |
 | | `events/subagents.js` | linking and finishing subagents |
 | | `view.js`, `persist.js`, `debug.js` | snapshot for the UI, `state.json`, diagnostics without content |
@@ -113,6 +114,6 @@ The tools are `devDependencies` only; Smackr itself still has no dependencies.
 
 ## Tests
 
-`npm test` builds `dist/` and runs `node --test` (153 tests): unit tests for the modules and E2E through the real hook and
+`npm test` builds `dist/` and runs `node --test` (160 tests): unit tests for the modules and E2E through the real hook and
 server (`test/control`, `guard`, `plan`, `launch` with a fake `claude`, `devices` as if through Tailscale Serve, `tailscale` with a fake CLI, `i18n`).
 CI: Windows, macOS, Linux × Node 20 and 22 + the `.exe`.

@@ -1,6 +1,6 @@
 'use strict';
 // Session lifecycle: start, your prompt, Claude done, compaction, end.
-const { short } = require('../../redact');
+const { short, redact } = require('../../redact');
 const { t } = require('../../../i18n');
 const { emit, setStatus, freshStart, feed } = require('../store');
 
@@ -71,6 +71,19 @@ const handlers = {
     feed(s, { kind: 'done', agent: 'main', text: t('Done — waiting for your next prompt.'), req: a.req || null, summary: last });
     if (a.req) emit('approval', s, a, { id: a.req, kind: 'next', detail: last, wait: Number(p.radar_wait) || 0 });
     emit('done', s, a);
+  },
+
+  /** the turn ended because of an API error (rate limit, sign-in, server…) instead of a normal Stop */
+  StopFailure(s, p) {
+    const a = s.agents.main;
+    const error = short(String(p.error || 'unknown'), 60);
+    const details = p.error_details ? short(redact(String(p.error_details)), 300) : '';
+    setStatus(a, 'error');
+    a.tool = null;
+    a.detail = t('⚠ API error: {error}', { error });
+    const text = t('Claude stopped: API error {error}', { error }) + (details ? ' — ' + details : '');
+    feed(s, { kind: 'error', agent: 'main', text });
+    emit('alert', s, a, 'apierror', text);
   },
 
   /** @param {Session} s @param {HookEvent} p @param {number} ts */

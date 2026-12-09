@@ -22,6 +22,9 @@
  * @property {string} [trigger]
  * @property {string} [last_assistant_message]
  * @property {boolean} [stop_hook_active]
+ * @property {string} [permission_mode]  default, plan, acceptEdits, auto, dontAsk, bypassPermissions
+ * @property {string} [error]            StopFailure: rate_limit, authentication_failed, server_error, …
+ * @property {string} [error_details]
  * @property {string} [radar_req_id]     Smackr waits for your decision on this event
  * @property {'perm'|'ask'|'next'} [radar_kind]
  * @property {number} [radar_wait]       how many seconds the hook waits
@@ -37,7 +40,7 @@
  * @property {string} [radar_task_id]
  */
 
-/** @typedef {'idle'|'working'|'waiting'|'done'|'ended'} AgentStatus */
+/** @typedef {'idle'|'working'|'waiting'|'done'|'ended'|'error'} AgentStatus  error = the turn ended with an API error (StopFailure) */
 
 /**
  * @typedef {object} ToolCall
@@ -129,6 +132,7 @@
  * @property {any[]} feed
  * @property {number} seq
  * @property {{text: string, at: number}|null} [goal]
+ * @property {string} [mode]           the last permission_mode seen
  * @property {{text: string, at: number}|null} [looping]
  * @property {Todo[]} [todos]
  * @property {Record<string, {text: string, active: string}>} [pendingTasks]

@@ -17,8 +17,12 @@ export function render() {
   header();
   const el = $('feed');
   const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  const old = S.data.claudeTooOld;
   el.innerHTML =
-    S.view === 'waiting'
+    (old
+      ? `<div class="ccold">${t('Claude Code {version} is too old — Smackr needs {min} or newer. Run <code>claude update</code>, then restart Smackr. Until then Smackr does not write its hooks.', { version: esc(old.version), min: esc(old.min) })}</div>`
+      : '') +
+    (S.view === 'waiting'
       ? renderWaiting()
       : S.view === 'activity'
         ? renderActivity()
@@ -26,7 +30,7 @@ export function render() {
           ? renderUsage()
           : S.view === 'devices'
             ? renderDevices()
-            : renderSessionFeed();
+            : renderSessionFeed());
   document.body.classList.toggle('insession', S.view === 'session' && !!S.sel);
   const docked = renderDock();
   renderQueue(docked);

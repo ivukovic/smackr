@@ -88,9 +88,10 @@ export function renderWaiting() {
 export function renderActivity() {
   const rows = [];
   for (const s of S.data.sessions)
-    if (!isOld(s)) for (const a of s.agents) if (['working', 'waiting', 'stuck'].includes(a.status) || activeLoop(a)) rows.push([s, a]);
+    if (!isOld(s))
+      for (const a of s.agents) if (['working', 'waiting', 'stuck', 'error'].includes(a.status) || activeLoop(a)) rows.push([s, a]);
   if (!rows.length) return `<div class="empty">${t('<b>All quiet.</b><br><br>No agent is working right now.')}</div>`;
-  const rk = a => (a.status === 'waiting' ? 0 : activeLoop(a) ? 1 : a.status === 'stuck' ? 2 : 3);
+  const rk = a => (a.status === 'waiting' ? 0 : activeLoop(a) ? 1 : ['stuck', 'error'].includes(a.status) ? 2 : 3);
   rows.sort((x, y) => rk(x[1]) - rk(y[1]) || y[1].lastAt - x[1].lastAt);
   return rows
     .map(([s, a]) => {

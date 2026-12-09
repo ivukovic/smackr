@@ -476,6 +476,15 @@ function diagHTML(asEmpty) {
   if (!i) return asEmpty ? `<div class="empty">${tr('Loading…')}</div>` : tr('Loading…');
   let h = asEmpty ? `<h2>${tr('No sessions yet — check:')}</h2>` : '';
   h += L('g', '✓', tr('The Smackr server is running.'));
+  const cc = i.claudeCode;
+  if (cc && cc.ok === false)
+    h += L(
+      'r',
+      '✗',
+      esc(tr('Claude Code {version} is too old — run claude update (Smackr needs {min} or newer)', { version: cc.version, min: cc.min })),
+    );
+  else if (cc && cc.version) h += L('g', '✓', esc(tr('Claude Code {version}', { version: cc.version })));
+  else if (cc) h += L('y', '!', esc(tr('Smackr could not check the Claude Code version (it needs {min} or newer)', { min: cc.min })));
   if (i.hooks.installed) h += L('g', '✓', tr('Hooks are written to {file}', { file: `<code class="k">${esc(i.hooks.file)}</code>` }));
   else
     h += L(

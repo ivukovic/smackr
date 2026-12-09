@@ -5,6 +5,10 @@ const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
 const args = process.argv.slice(2);
+if (args[0] === '--version') {
+  console.log((process.env.FAKE_CLAUDE_VERSION || '2.1.340') + ' (Claude Code)');
+  process.exit(0);
+}
 const sid = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
 const LOG = path.join(process.env.FAKE_CLAUDE_DIR, sid + '.jsonl');
 const note = o => fs.appendFileSync(LOG, JSON.stringify(o) + '\n');

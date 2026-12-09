@@ -20,7 +20,8 @@ const store = {
 
 // ---------- listeners (notifications, server) ----------
 /** @type {Record<string, Function[]>} */
-const listeners = { loop: [], waiting: [], done: [], change: [], approval: [] };
+// alert = (s, a, 'apierror'|'denied', text): an API error or auto mode blocking a step
+const listeners = { loop: [], waiting: [], done: [], change: [], approval: [], alert: [] };
 /** @param {string} kind @param {Function} fn */
 function on(kind, fn) {
   listeners[kind].push(fn);

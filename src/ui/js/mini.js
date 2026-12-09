@@ -19,7 +19,8 @@ function miniHTML() {
   const rows = [];
   for (const s of live)
     for (const a of s.agents) {
-      const st = a.status === 'waiting' ? 0 : activeLoop(a) ? 1 : a.status === 'stuck' ? 2 : a.status === 'working' ? 3 : 9;
+      const st =
+        a.status === 'waiting' ? 0 : activeLoop(a) ? 1 : ['stuck', 'error'].includes(a.status) ? 2 : a.status === 'working' ? 3 : 9;
       if (st < 9) rows.push([st, s, a]);
     }
   rows.sort((x, y) => x[0] - y[0] || y[2].lastAt - x[2].lastAt);
