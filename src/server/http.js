@@ -26,11 +26,11 @@ function readJson(req) {
       else over = true;
     });
     req.on('end', () => {
-      if (over) return reject(httpError(413, 'prevelik zahtjev'));
+      if (over) return reject(httpError(413, 'request too large'));
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}') || {});
       } catch {
-        reject(httpError(400, 'neispravan JSON'));
+        reject(httpError(400, 'invalid JSON'));
       }
     });
     req.on('error', reject);

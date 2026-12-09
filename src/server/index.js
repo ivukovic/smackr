@@ -188,15 +188,25 @@ function create({ lan = false, token = C.env('TOKEN') || '', tsUsers = C.env('TS
       return;
     }
 
+    // JSON-only POST: a <form> or a no-cors fetch from another page cannot send application/json
+    if (req.method === 'POST' && !/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) {
+      res.writeHead(415);
+      res.end();
+      return;
+    }
+
     const ip = auth.clientIp(req);
-    if (auth.blocked(ip)) {
+    // attempts from this computer are not counted: a page doing DNS rebinding must not lock you out of your own Smackr
+    // (local programs have full access through localhost anyway); the limit is for the LAN and Tailscale
+    const loopback = /^(127\.|::1$|::ffff:127\.)/.test(ip);
+    if (!loopback && auth.blocked(ip)) {
       res.writeHead(429);
       res.end(t('Too many attempts, try again in 10 min.'));
       return;
     }
     const acc = auth.access(req);
     if (!acc) {
-      auth.fail(ip);
+      if (!loopback) auth.fail(ip);
       res.writeHead(401, { 'content-type': 'text/html; charset=utf-8' });
       res.end(
         '<meta name="viewport" content="width=device-width"><body style="font:16px system-ui;background:#0e0c14;color:#dcd9e5;padding:40px">Smackr: ' +

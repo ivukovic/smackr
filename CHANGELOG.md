@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.5.0 — Hardening and tooling (in progress)
+
+- **Security review as tests** (`test/security.test.js`): OpenCode's attack classes replayed against the real server —
+  cross-origin simple POSTs (`text/plain`, form, `no-cors`, `Origin: null`) to every endpoint, DNS rebinding with
+  foreign `Host` names, CORS preflights, 17 MB bodies, path traversal in static paths and every path-like parameter,
+  and shell characters in a launched task through Windows `claude.cmd` (arguments fixed, task byte for byte on stdin).
+- Fixed what they found:
+  - **every POST must be `application/json`** (415 otherwise) — before, a POST without `Origin` and with `text/plain`
+    was accepted (not reachable from a browser, which always sends `Origin`, but the rule is JSON-only);
+  - **a DNS-rebinding page could lock you out of your own Smackr** for 10 minutes: failed attempts from this computer
+    (loopback) no longer count towards the attempt limit, which stays for LAN and Tailscale addresses;
+  - `/event` answers an oversized body with 413 (was 400); two server error texts were still Croatian.
+
 ## 3.4.0 — Supervising many agents
 
 - **How long each agent has waited** ("waiting 4 min") on ⏳ *Waiting for you*, in the mini window, the dock title and

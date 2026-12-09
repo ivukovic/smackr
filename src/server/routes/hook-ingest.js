@@ -52,8 +52,8 @@ module.exports = function hookIngest(app) {
       let b;
       try {
         b = await readJson(req);
-      } catch {
-        res.writeHead(400);
+      } catch (e) {
+        res.writeHead((e && e.status) || 400);
         res.end();
         return true;
       }

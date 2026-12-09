@@ -65,7 +65,7 @@ $('q').addEventListener('input', e => {
   renderNav();
 });
 $('clear').onclick = async () => {
-  await fetch('/clear', { method: 'POST' });
+  await fetch('/clear', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   toast(t('Finished sessions removed'));
 };
 $('jump').onclick = () => {

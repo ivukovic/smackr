@@ -98,7 +98,7 @@ Claude's questions: `dock.js` opens `wizard.js` with the full questions that `GE
 
 - **Events and the status line** (`/event`, `/status`, `/api/decision`): only from this computer — loopback, Host `localhost`, JSON, no `Origin`.
 - **Network access**: Tailscale identity (or the LAN token) **and** a paired device once pairing is required (`server/auth.js`, `net/devices.js`).
-- **CSRF**: POST with a foreign `Origin` is rejected; cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS.
+- **CSRF**: POST with a foreign `Origin` is rejected, and every POST must be `application/json`; cookies are `HttpOnly`, `SameSite=Lax`, and `Secure` over HTTPS.
 - **One-time links** in notifications (`/d/<token>/allow|deny`): the token itself is the permission, valid for one request.
 - **Secrets**: the hook sends neither tool output nor the transcript path; text goes through `core/redact.js` before it is shown.
 - **Starting Claude**: off until you turn it on, known projects only, the task goes through stdin.
@@ -116,6 +116,6 @@ The tools are `devDependencies` only; Smackr itself still has no dependencies.
 
 ## Tests
 
-`npm test` builds `dist/` and runs `node --test` (165 tests): unit tests for the modules and E2E through the real hook and
+`npm test` builds `dist/` and runs `node --test` (173 tests): unit tests for the modules and E2E through the real hook and
 server (`test/control`, `guard`, `plan`, `launch` with a fake `claude`, `devices` as if through Tailscale Serve, `tailscale` with a fake CLI, `i18n`).
 CI: Windows, macOS, Linux × Node 20 and 22 + the `.exe`.

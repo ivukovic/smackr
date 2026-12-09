@@ -423,7 +423,7 @@ $('sound').onchange = e => {
   } catch {}
   if (S.sound) beep();
 };
-$('clear').onclick = () => fetch('/clear', { method: 'POST' });
+$('clear').onclick = () => fetch('/clear', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
 document.addEventListener('keydown', e => {
   if (e.key === '/' && document.activeElement !== $('q')) {
     e.preventDefault();

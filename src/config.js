@@ -11,7 +11,7 @@ try {
   /* older Node or not an exe */
 }
 
-const VERSION = '3.4.0';
+const VERSION = '3.5.0';
 const HOME = os.homedir();
 // environment variables: SMACKR_*; the old CLAUDE_RADAR_* names still work
 const env = name => process.env['SMACKR_' + name] ?? process.env['CLAUDE_RADAR_' + name];

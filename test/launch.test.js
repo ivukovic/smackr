@@ -172,6 +172,20 @@ test('resume any session: a terminal session continues as `claude -p --resume <i
   assert.match((await post('/api/resume', { s: 'x; calc', task: 'go' })).json.error, /not a Claude Code session id/);
 });
 
+test('shell characters in the task never reach the command line (Windows: through claude.cmd and cmd.exe)', async () => {
+  const task = 'spavaj & calc | whoami > x.txt "quoted" %PATH% ^& $(id) `id`; rm -rf /';
+  const r = (await post('/api/launch', { project: PROJ, task, mode: 'ask' })).json;
+  assert.equal(r.ok, true, JSON.stringify(r));
+  await waitFor(() => notes(r.sid).some(x => x.args), 8000);
+  const n = notes(r.sid).find(x => x.args);
+  assert.deepEqual(n.args, ['-p', '--permission-mode', 'default', '--session-id', r.sid]);
+  assert.equal(n.stdin, task, 'the task arrives byte for byte through stdin');
+  assert.ok(!fs.existsSync(path.join(PROJ, 'x.txt')), 'no shell ran the task');
+  await waitFor(async () => !!(await sess(r.sid)), 8000);
+  await post('/api/stop', { s: r.sid });
+  await waitFor(async () => !(await sess(r.sid)).launched.running, 8000);
+});
+
 test('an “Always allow” rule also applies to launched sessions; “may edit” mode; worktree', async () => {
   await post('/api/rules', { tool: 'Bash', pattern: 'npm test', project: PROJ });
   const r = (await post('/api/launch', { project: PROJ, task: 'Add login page', mode: 'edits', worktree: true })).json;

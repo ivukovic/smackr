@@ -139,8 +139,13 @@ test('LAN mode: token required, cookie, attempt limit', async () => {
     assert.equal(ok.status, 302);
     assert.match(ok.headers['set-cookie'][0], /HttpOnly/);
     assert.equal((await request(p3, { path: '/', headers: { ...H, cookie: 'radar=tok-123456789' } })).status, 200);
+    // misses from this computer never lock it out (a DNS-rebinding page could otherwise block your own Smackr)…
     for (let k = 0; k < 21; k++) await request(p3, { path: '/?token=krivo', headers: H });
-    assert.equal((await request(p3, { path: '/', headers: { ...H, cookie: 'radar=tok-123456789' } })).status, 429);
+    assert.equal((await request(p3, { path: '/', headers: { ...H, cookie: 'radar=tok-123456789' } })).status, 200);
+    // …while a LAN address is blocked after 20 misses (the test cannot connect from a LAN address, so via auth)
+    const lanIp = '192.168.1.50';
+    for (let k = 0; k < 21; k++) s3.app.auth.fail(lanIp);
+    assert.equal(s3.app.auth.blocked(lanIp), true);
   } finally {
     s3.closeAll();
   }
