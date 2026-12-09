@@ -9,6 +9,14 @@ const C = require('../config');
 
 const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
 
+/** how many times `needle` occurs in `buf` */
+function countOf(buf, needle) {
+  let n = 0,
+    i = -1;
+  while ((i = buf.indexOf(needle, i + 1)) !== -1) n++;
+  return n;
+}
+
 /** @param {{ out?: string }} [o] */
 function build({ out } = {}) {
   if (C.IS_EXE) {
@@ -70,6 +78,16 @@ function build({ out } = {}) {
         ),
       );
     }
+    // postject refuses a runtime that holds the fuse string more than once (seen with some Node builds): say so up front
+    const copies = countOf(fs.readFileSync(out), FUSE);
+    if (copies !== 1)
+      throw new Error(
+        'this Node (' +
+          process.version +
+          ') holds the SEA fuse ' +
+          copies +
+          ' times, postject needs exactly 1 — build with another Node version',
+      );
     console.log('  3/4 injecting (npx postject — downloads the tool the first time) …');
     const args = ['--yes', 'postject', out, 'NODE_SEA_BLOB', blob, '--sentinel-fuse', FUSE];
     if (process.platform === 'darwin') args.push('--macho-segment-name', 'NODE_SEA');
