@@ -152,6 +152,26 @@ test('continue the conversation: a message starts `claude -p --resume`', async (
   await post('/api/decide', { id: a.req, behavior: 'done' });
 });
 
+test('resume any session: a terminal session continues as `claude -p --resume <id>`; checks the id, the folder and busy', async () => {
+  const tsid = '0d2b6c3e-1f4a-4c8e-9b7a-5e6f7a8b9c0d';
+  await fireHook({ hook_event_name: 'UserPromptSubmit', session_id: tsid, cwd: PROJ, prompt: 'from the terminal' });
+  assert.equal((await post('/api/resume', { s: tsid, task: 'more' })).status, 400, 'still working');
+  await fireHook({ hook_event_name: 'SessionEnd', session_id: tsid, cwd: PROJ, reason: 'exit' });
+  assert.equal((await post('/api/resume', { s: 'nope', task: 'x' })).status, 404);
+  assert.equal((await post('/api/resume', { s: tsid, task: '  ' })).status, 400);
+  const r = await post('/api/resume', { s: tsid, task: 'spavaj', mode: 'edits' });
+  assert.equal(r.status, 200, JSON.stringify(r.json));
+  await waitFor(() => notes(tsid).some(x => x.args), 8000);
+  const n = notes(tsid).find(x => x.args);
+  assert.deepEqual(n.args, ['-p', '--permission-mode', 'acceptEdits', '--resume', tsid]);
+  assert.equal(n.stdin, 'spavaj');
+  await post('/api/stop', { s: tsid });
+  await waitFor(async () => !(await sess(tsid)).launched.running, 8000);
+  // a session id that is not a UUID never reaches a command
+  await fireHook({ hook_event_name: 'SessionEnd', session_id: 'x; calc', cwd: PROJ, reason: 'exit' });
+  assert.match((await post('/api/resume', { s: 'x; calc', task: 'go' })).json.error, /not a Claude Code session id/);
+});
+
 test('an “Always allow” rule also applies to launched sessions; “may edit” mode; worktree', async () => {
   await post('/api/rules', { tool: 'Bash', pattern: 'npm test', project: PROJ });
   const r = (await post('/api/launch', { project: PROJ, task: 'Add login page', mode: 'edits', worktree: true })).json;

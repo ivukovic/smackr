@@ -9,6 +9,7 @@ const { projectRoot, baseName, clearCache } = require('../project');
 const stats = require('../tool-stats');
 const { store, now, on, changed, getSession, resetListeners } = require('./store');
 const view = require('./view');
+const { noteConflicts } = require('./conflicts');
 const persist = require('./persist');
 const debug = require('./debug');
 const control = require('./events/control');
@@ -39,6 +40,7 @@ function handle(p) {
   if (MODES.has(p.permission_mode)) s.mode = p.permission_mode;
   const h = HANDLERS[ev];
   if (h) h(s, p, ts); // unknown event: recorded in diagnostics, but does not change state
+  noteConflicts(s);
   changed();
   return true;
 }
@@ -65,6 +67,7 @@ module.exports = {
   sessions: () => store.sessions,
   // control from Smackr
   decided: control.decided,
+  contextLevel: control.contextLevel,
   stopRequested: control.stopRequested,
   recentlyHalted: control.recentlyHalted,
   launchExit: control.launchExit,

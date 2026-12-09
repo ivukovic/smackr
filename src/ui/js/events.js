@@ -6,7 +6,7 @@ import { loadUsage } from './usage.js';
 import { render, select } from './render.js';
 import { D, sendNext } from './dock.js';
 import { addQueue } from './queue.js';
-import { goLaunch, openLaunch } from './launch.js';
+import { copyResume, goLaunch, goResume, openLaunch, openResume } from './launch.js';
 import { openMemory, openRule, openRules, openTodos, saveRule, showMem } from './sheets.js';
 document.addEventListener('click', e => {
   const v = e.target.closest('[data-view]');
@@ -162,6 +162,16 @@ document.addEventListener(
         toast(on ? t('▶ Launching from Smackr is on') : t('Launching from Smackr is off'));
         if (document.querySelector('.lform')) openLaunch();
       }
+      return;
+    }
+    const rs = e.target.closest('[data-act="resume-copy"], [data-act="resume-open"]');
+    if (rs) {
+      const s = S.data && S.data.sessions.find(x => x.id === S.sel);
+      if (s) rs.dataset.act === 'resume-copy' ? copyResume(s) : openResume(s);
+      return;
+    }
+    if (e.target.closest('[data-act="resume-go"]')) {
+      goResume();
       return;
     }
     if (e.target.closest('[data-act="launch-go"]')) {

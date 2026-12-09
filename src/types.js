@@ -133,6 +133,8 @@
  * @property {number} seq
  * @property {{text: string, at: number}|null} [goal]
  * @property {string} [mode]           the last permission_mode seen
+ * @property {boolean} [conflict]       a conflict note was written (another live session in the same checkout)
+ * @property {boolean} [ctxAlerted]     the context alert went out (until the context drops below the threshold)
  * @property {{text: string, at: number}|null} [looping]
  * @property {Todo[]} [todos]
  * @property {Record<string, {text: string, active: string}>} [pendingTasks]

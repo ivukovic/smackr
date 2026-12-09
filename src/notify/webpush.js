@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const C = require('../config');
 const { t: tr } = require('../i18n');
 const state = require('../core/state');
+const presence = require('./presence');
 const log = require('../log');
 
 const b64u = b => Buffer.from(b).toString('base64url');
@@ -175,6 +176,7 @@ function notify(kind, s, a, detail) {
   const c = require('./ntfy').cfg() || {}; // honours the same notification-kind settings as ntfy
   const want = { waiting: c.waiting !== false, loop: c.loop !== false, done: !!c.done, stuck: !!c.stuck, alert: c.alert !== false };
   if (!want[kind]) return;
+  if (presence.quiet(kind, kind === 'alert' ? detail.sub : '')) return presence.holdBack(kind, s, a, () => notify(kind, s, a, detail));
   const key = s.id + '|' + a.id + '|' + kind + (kind === 'alert' ? detail.sub : ''),
     t = C.clock.now();
   if (last.get(key) > t - 30e3) return;

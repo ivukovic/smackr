@@ -88,7 +88,7 @@ function paint(focus = true) {
       .join('') + `<button class="wchip${st >= n ? ' on' : ''}" data-wstep="${n}">${t('Review')}</button>`;
   const body = W.undo ? undoBody() : W.reply !== null ? replyBody() : st >= n ? reviewBody() : stepBody(st);
   W.el.innerHTML =
-    `<div class="dh">❓ <b>${t('{name} asks you', { name: esc(W.name) })}</b><span>· ${t('Claude waits until you answer')}</span></div>` +
+    `<div class="dh">❓ <b>${t('{name} asks you', { name: esc(W.name) })}</b><span>· ${t('Claude waits until you answer')}</span><span class="waited" id="dockWait"></span></div>` +
     (W.reply === null && !W.undo
       ? `<div class="wsteps">${chips}<span class="wprog">${Math.min(st + 1, n + 1)} / ${n + 1}</span></div>`
       : '') +

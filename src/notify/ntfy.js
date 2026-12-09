@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const C = require('../config');
 const { t: tr } = require('../i18n');
 const tailscale = require('../net/tailscale');
+const presence = require('./presence');
 const state = require('../core/state');
 const log = require('../log');
 
@@ -20,6 +21,8 @@ const DEF = {
   stuck: false,
   alert: true,
   details: false,
+  ctxPct: 80, // context alert threshold (%), 0 = off
+  quietAtPc: true, // no phone pushes for waiting/done/context while you are at the computer
   click: '',
 };
 let cache = { mtime: -1, cfg: null };
@@ -44,6 +47,10 @@ function cfg() {
   const c = cache.cfg;
   return c && c.enabled && c.topic ? c : null;
 }
+/** all notification preferences, also when ntfy itself is off (context alert, quiet at the computer) */
+function prefs() {
+  return { ...DEF, ...(readRaw() || {}) };
+}
 function publicCfg() {
   const r = readRaw();
   if (!r) return null;
@@ -65,12 +72,19 @@ function update(patch) {
     'stuck',
     'alert',
     'details',
+    'ctxPct',
+    'quietAtPc',
     'click',
     'desktop',
     'desktopDone',
   ];
   for (const k of allowed) if (patch[k] !== undefined) cur[k] = patch[k];
   if (cur.delaySec !== undefined) cur.delaySec = Math.max(0, Math.min(3600, Number(cur.delaySec) || 0));
+  if (cur.ctxPct !== undefined) {
+    const v = Math.round(Number(cur.ctxPct) || 0);
+    cur.ctxPct = v > 0 ? Math.max(50, Math.min(95, v)) : 0;
+  }
+  if (cur.quietAtPc !== undefined) cur.quietAtPc = !!cur.quietAtPc;
   if (cur.server && !/^https?:\/\//i.test(cur.server)) throw new Error(tr('the server must start with http:// or https://'));
   if (cur.enabled && !cur.topic) cur.topic = newTopic();
   fs.mkdirSync(C.DATA_DIR, { recursive: true });
@@ -102,6 +116,7 @@ async function send(c, title, message, priority, tags, actions) {
 function push(kind, s, a, detail) {
   const c = cfg();
   if (!c || !c[kind]) return;
+  if (presence.quiet(kind, kind === 'alert' ? detail.sub : '')) return presence.holdBack(kind, s, a, () => push(kind, s, a, detail));
   const key = s.id + '|' + a.id + '|' + kind + (kind === 'alert' ? detail.sub : ''),
     t = C.clock.now();
   if (lastPush.get(key) > t - 60e3) return; // the same notification at most once a minute
@@ -201,9 +216,10 @@ async function test() {
  * @returns {[string, string]}
  */
 function alertText(sub, proj, who, text) {
+  if (sub === 'ctx') return [`🧠 ${proj}${who}: ` + tr('context almost full'), text || tr('Claude will compact soon.')];
   return sub === 'apierror'
     ? [`⚠ ${proj}${who}: ` + tr('API error'), text || tr('Claude stopped because of an API error.')]
     : [`🛑 ${proj}${who}: ` + tr('blocked by auto mode'), text || tr('Auto mode blocked a step.')];
 }
 
-module.exports = { start, stop, test, update, publicCfg, cfg, alertText, DEF };
+module.exports = { start, stop, test, update, publicCfg, prefs, cfg, alertText, DEF };

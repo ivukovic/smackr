@@ -1,6 +1,6 @@
 // Smackr · 📌 mini window (Document Picture-in-Picture).
 import { t } from './i18n.js';
-import { $, REPLY_URL, S, activeLoop, esc, isOld, post, toast } from './core.js';
+import { $, REPLY_URL, S, activeLoop, byWait, esc, isOld, post, toast, waitedTag } from './core.js';
 import { canAnswer, canApprove } from './session.js';
 import { select } from './render.js';
 const MINI_CSS = `body{margin:0;background:#0e0c14;color:#dcd9e5;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -12,7 +12,8 @@ const MINI_CSS = `body{margin:0;background:#0e0c14;color:#dcd9e5;font:13px/1.4 s
 .q{color:#fcd34d;font-size:12px;margin:4px 0}.ab{display:flex;gap:6px;margin-top:6px}
 .ab button,.ab a{flex:1;border:0;border-radius:8px;padding:6px;font-weight:800;font-size:12px;cursor:pointer;text-align:center;text-decoration:none}
 .ok{background:#2f9c75;color:#fff}.no{background:transparent;color:#e08a9a;border:1px solid #4a2430!important}.go{background:#d9a441;color:#17120a}
-.e{color:#6f6596;text-align:center;padding:26px 10px}`;
+.e{color:#6f6596;text-align:center;padding:26px 10px}
+.waited{color:#a79dcb;font-size:11px;white-space:nowrap}.wamber{color:#fbbf24}.wred{color:#f87171;font-weight:700}`;
 function miniHTML() {
   if (!S.data) return '<div class="e">' + t('Connecting…') + '</div>';
   const live = S.data.sessions.filter(s => !isOld(s));
@@ -23,7 +24,7 @@ function miniHTML() {
         a.status === 'waiting' ? 0 : activeLoop(a) ? 1 : ['stuck', 'error'].includes(a.status) ? 2 : a.status === 'working' ? 3 : 9;
       if (st < 9) rows.push([st, s, a]);
     }
-  rows.sort((x, y) => x[0] - y[0] || y[2].lastAt - x[2].lastAt);
+  rows.sort((x, y) => x[0] - y[0] || (x[0] === 0 ? byWait(x[2], y[2]) : y[2].lastAt - x[2].lastAt));
   const u5 = S.usage && S.usage.limits && S.usage.limits.five;
   let h = `<div class="mh"><b>Smackr</b><span class="lim">${u5 ? '5 h ' + Math.round(u5.pct) + '%' : ''}</span></div>`;
   if (u5)
@@ -34,9 +35,9 @@ function miniHTML() {
     h += `<div class="mi" data-open="${esc(s.id)}"><div class="t"><span class="dot ${['w', 'l', 's', 'k'][st]}"></span>${esc(s.projectName)} · ${esc(who)}</div>`;
     // a question is answered in the main window's wizard: the button opens that session there
     if (st === 0 && canAnswer(a))
-      h += `<div class="q">❓ ${esc(who)} ${esc(a.waitMsg || '')}</div><div class="ab"><button class="go">${t('Answer')}</button></div>`;
+      h += `<div class="q">❓ ${esc(who)} ${esc(a.waitMsg || '')} ${waitedTag(a)}</div><div class="ab"><button class="go">${t('Answer')}</button></div>`;
     else if (st === 0)
-      h += `<div class="q">⏳ ${esc(a.waitMsg || t('waiting for your answer'))}</div><div class="ab">${canApprove(a) ? `<button class="ok" data-dec="allow" data-req="${esc(a.req)}">${t('✓ Allow')}</button><button class="no" data-dec="deny" data-req="${esc(a.req)}">${t('✗ Deny')}</button>` : `<a class="go" href="${REPLY_URL}" target="_blank" rel="noopener">${t('Reply ↗')}</a>`}</div>`;
+      h += `<div class="q">⏳ ${esc(a.waitMsg || t('waiting for your answer'))} ${waitedTag(a)}</div><div class="ab">${canApprove(a) ? `<button class="ok" data-dec="allow" data-req="${esc(a.req)}">${t('✓ Allow')}</button><button class="no" data-dec="deny" data-req="${esc(a.req)}">${t('✗ Deny')}</button>` : `<a class="go" href="${REPLY_URL}" target="_blank" rel="noopener">${t('Reply ↗')}</a>`}</div>`;
     else if (st === 1) h += `<div class="d" style="color:#fda4af">↻ ${t('loop')}: ${esc(a.loop.tool)} ×${a.loop.count}</div>`;
     else h += `<div class="d">${a.tool ? esc(a.tool) + ' · ' : ''}${esc(a.detail || '')}</div>`;
     h += `</div>`;

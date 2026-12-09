@@ -1522,3 +1522,18 @@ body.minimode #miniRoot {
   color: #fecaca;
   font-size: 13.5px;
 }
+
+/* how long an agent has been waiting: amber from 5 min, red from 15 min */
+.waited {
+  margin-left: 8px;
+  color: var(--dim2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.waited.wamber {
+  color: var(--wait);
+}
+.waited.wred {
+  color: #f87171;
+  font-weight: 700;
+}

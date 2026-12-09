@@ -311,3 +311,50 @@ test('permission mode: the last one seen is kept (not every event carries it); u
   ev('PreToolUse', { tool_name: 'Read', tool_input: {}, permission_mode: '<script>' });
   assert.equal(state.snapshot().sessions[0].mode, 'bypassPermissions');
 });
+
+test('waiting time: waitSince is set when waiting starts and kept while it waits', () => {
+  ev('UserPromptSubmit', { prompt: 'x' });
+  T += 1000;
+  ev('PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'ls' } });
+  const since = agent().waitSince;
+  assert.equal(since, T);
+  T += 60e3;
+  ev('Notification', { message: 'Claude needs your permission' });
+  assert.equal(agent().waitSince, since, 'a duplicate notification does not restart the clock');
+  ev('PreToolUse', { tool_name: 'Bash', tool_input: { command: 'ls' } });
+  assert.equal(agent().waitSince, null);
+});
+
+test('conflict: two live sessions in the same checkout are flagged once; another folder and ended sessions are not', () => {
+  const on = (sid, cwd) => state.handle({ session_id: sid, cwd, hook_event_name: 'UserPromptSubmit', prompt: sid });
+  on('c1', '/w/shop');
+  on('c2', '/w/shop');
+  on('c3', '/w/other');
+  const snap = id => state.snapshot().sessions.find(s => s.id === id);
+  assert.deepEqual(
+    snap('c1').conflicts.map(x => x.id),
+    ['c2'],
+  );
+  assert.deepEqual(
+    snap('c2').conflicts.map(x => x.id),
+    ['c1'],
+  );
+  assert.deepEqual(snap('c3').conflicts, []);
+  const notes = id => state.sessionFeed(id).feed.filter(x => x.kind === 'error' && /same checkout/.test(x.text)).length;
+  on('c2', '/w/shop');
+  assert.equal(notes('c1'), 1);
+  assert.equal(notes('c2'), 1, 'one note per conflict, not per event');
+  state.handle({ session_id: 'c2', cwd: '/w/shop', hook_event_name: 'SessionEnd', reason: 'exit' });
+  assert.deepEqual(snap('c1').conflicts, []);
+});
+
+test('context alert: crossing the threshold upwards alerts once until it drops below again', () => {
+  const alerts = [];
+  state.on('alert', (s, a, kind) => alerts.push(kind));
+  ev('UserPromptSubmit', { prompt: 'x' });
+  for (const pct of [79, 81, 83, 40, 81]) state.contextLevel(SID, pct, 80);
+  assert.deepEqual(alerts, ['ctx', 'ctx']);
+  assert.equal(state.sessionFeed(SID).feed.filter(x => /Context at 8\d%/.test(x.text)).length, 2);
+  state.contextLevel(SID, 99, 0);
+  assert.equal(alerts.length, 2, 'threshold 0 = off');
+});

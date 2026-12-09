@@ -106,3 +106,17 @@ es.onmessage = e => {
 setInterval(() => S.data && render(), 15000);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost'))
   navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// At the computer: while this page is in use, the phone stays quiet (Smackr accepts this only from the computer
+// itself — anywhere else the first answer is 403 and the page stops sending)
+let busy = false,
+  presenceOn = true;
+for (const ev of ['keydown', 'pointerdown', 'touchstart', 'wheel']) document.addEventListener(ev, () => (busy = true), { passive: true });
+setInterval(async () => {
+  if (!presenceOn || !busy || document.visibilityState !== 'visible') return;
+  busy = false;
+  try {
+    const r = await fetch('/api/presence', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    if (r.status === 403) presenceOn = false;
+  } catch {}
+}, 30000);

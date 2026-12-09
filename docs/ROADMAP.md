@@ -22,7 +22,7 @@ The filtered list of what Smackr will get, what waits, and what it will not do. 
 | Permission mode chip (`plan`, `acceptEdits`, `auto`, `dontAsk`, red for `bypassPermissions`) | You see at a glance how much an agent may do alone | 000 #3 |
 | `PermissionDenied` (auto mode) in the feed + notification | Blocked work is otherwise invisible | 000 #4 |
 
-### 3.4.0 — supervising many agents
+### 3.4.0 — supervising many agents ✓ done
 
 | Item | Why | Spec |
 |---|---|---|
@@ -85,6 +85,7 @@ The filtered list of what Smackr will get, what waits, and what it will not do. 
 
 | Version | Highlights |
 |---|---|
+| 3.4.0 | Waiting times, conflict warning, context alert, quiet phone at the computer, resume any session |
 | 3.3.0 | Question wizard with official answers; free reply as a deny reason (checked: `updatedInput.response` is ignored from hooks); only the current Claude Code (2.1.340+), `--basic` removed; API errors, permission mode chip, auto mode blocks |
 | 3.2.0 | Tailscale setup guide in 📱 Devices; Windows test fixes; state saved ~1 s after changes |
 | 3.1.0 | English by default, Croatian option; all docs in English |

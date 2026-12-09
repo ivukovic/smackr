@@ -37,7 +37,7 @@ export function header() {
     return;
   }
   $('ttl').innerHTML =
-    `<b><span style="color:var(--dim)">#</span> ${esc(s.projectName)} <span style="color:var(--dim);font-weight:400">›</span> ${esc(s.title || t('new session'))}${ctxBadge(s)}${modeChip(s)}</b><small>${esc(s.cwd)} · ${s.agents.length === 1 ? t('1 agent') : t('{n} agents', { n: s.agents.length })}${s.model ? ' · ' + esc(s.model) : ''} · ${s.ended ? t('closed') : t('active {ago}', { ago: ago(s.lastAt) })}</small>${gitBar(s)}`;
+    `<b><span style="color:var(--dim)">#</span> ${esc(s.projectName)} <span style="color:var(--dim);font-weight:400">›</span> ${esc(s.title || t('new session'))}${ctxBadge(s)}${modeChip(s)}${conflictChip(s)}</b><small>${esc(s.cwd)} · ${s.agents.length === 1 ? t('1 agent') : t('{n} agents', { n: s.agents.length })}${s.model ? ' · ' + esc(s.model) : ''} · ${s.ended ? t('closed') : t('active {ago}', { ago: ago(s.lastAt) })}</small>${gitBar(s)}`;
   loadGit(s);
   $('members').innerHTML = s.agents.map(a => av(a.name, a.id, a.status)).join('');
   const wa = waitingAgents(s)[0];
@@ -56,7 +56,11 @@ export function header() {
           : canAnswer(wa)
             ? ''
             : `<a class="rbtn" href="${REPLY_URL}" target="_blank" rel="noopener">${t('Reply in Claude')} ↗</a>`
-      : '') + stopB;
+      : '') +
+    stopB +
+    (busy || (s.launched && s.launched.running)
+      ? ''
+      : `<button class="abtn ghost" data-act="resume-copy" title="${t('Copy the command that continues this session in a terminal')}">${t('⧉ Resume command')}</button><button class="abtn ghost" data-act="resume-open">${t('▶ Resume here')}</button>`);
 }
 
 function agentName(s, id) {
@@ -182,6 +186,13 @@ function modeChip(s) {
     bypassPermissions: [t('⚠ no permission checks'), t('bypassPermissions: Claude runs every tool without asking')],
   }[s.mode];
   return M ? `<span class="mchip ${s.mode === 'bypassPermissions' ? 'danger' : ''}" title="${esc(M[1])}">${esc(M[0])}</span>` : '';
+}
+// another live session works in the same checkout — they can overwrite each other's changes (click → that session)
+function conflictChip(s) {
+  const c = s.conflicts || [];
+  if (!c.length) return '';
+  const tip = t('Also working in this checkout: {titles}', { titles: c.map(x => x.title || x.id).join(', ') });
+  return `<span class="mchip danger" data-sess="${esc(c[0].id)}" title="${esc(tip)}" style="cursor:pointer">${esc(t('⚠ {n} sessions in this checkout', { n: c.length + 1 }))}</span>`;
 }
 function ctxBadge(s) {
   if (s.ctx == null) return '';

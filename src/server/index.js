@@ -66,6 +66,7 @@ function create({ lan = false, token = C.env('TOKEN') || '', tsUsers = C.env('TS
     away: approve.cfg().away,
     devRev: devices.rev(),
     claudeTooOld: tooOld(),
+    platform: process.platform, // the computer's: the copied resume command must fit its shell
   });
   const tsUrl = () => {
     const h = tailscale.host();

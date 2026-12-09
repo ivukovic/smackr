@@ -59,6 +59,19 @@ export const nowT = () => Date.now() - S.skew;
 export const isOld = s => s.ended || nowT() - s.lastAt > OLD_MS;
 export const activeLoop = a => !!(a.loop && !['done', 'ended'].includes(a.status));
 export const waitingAgents = s => s.agents.filter(a => a.status === 'waiting');
+/** how long an agent has been waiting for you: text + colour class (amber from 5 min, red from 15 min) */
+export function waited(a) {
+  if (!a || a.status !== 'waiting' || !a.waitSince) return null;
+  const m = Math.max(0, Math.floor((nowT() - a.waitSince) / 60000));
+  const time = m < 1 ? t('< 1 min') : m < 60 ? t('{n} min', { n: m }) : t('{h} h {m} min', { h: Math.floor(m / 60), m: m % 60 });
+  return { text: t('waiting {time}', { time }), cls: m >= 15 ? 'wred' : m >= 5 ? 'wamber' : '' };
+}
+export const waitedTag = a => {
+  const w = waited(a);
+  return w ? `<span class="waited ${w.cls}">${esc(w.text)}</span>` : '';
+};
+/** the longest wait first */
+export const byWait = (x, y) => (x.waitSince || Infinity) - (y.waitSince || Infinity);
 export function ago(ts) {
   const s = Math.max(0, Math.round((nowT() - ts) / 1000));
   return s < 60

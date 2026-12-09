@@ -67,3 +67,53 @@ export async function goLaunch() {
   };
   tick();
 }
+
+// ---------- continue any session (B4) ----------
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** `claude --resume <id>` in the session's folder, for the computer's shell (PowerShell on Windows) */
+export function resumeCommand(s, platform) {
+  if (!UUID.test(s.id)) return '';
+  if (platform === 'win32') return `Set-Location -LiteralPath '${String(s.cwd).replace(/'/g, "''")}'; claude --resume ${s.id}`;
+  return `cd '${String(s.cwd).replace(/'/g, "'\\''")}' && claude --resume ${s.id}`;
+}
+export async function copyResume(s) {
+  const cmd = resumeCommand(s, S.data && S.data.platform);
+  if (!cmd) return toast(t('not a Claude Code session id'));
+  try {
+    await navigator.clipboard.writeText(cmd);
+    toast(t('Copied — paste it into a terminal on the computer'));
+  } catch {
+    sheetSmall(
+      t('Resume in a terminal'),
+      '',
+      `<div class="rform"><code class="k" style="user-select:all;white-space:pre-wrap">${esc(cmd)}</code></div>`,
+    );
+  }
+}
+export function openResume(s) {
+  S.lmode = S.lmode || 'ask';
+  const M = [
+    ['ask', t('Ask me'), t('reads freely, asks for edits and commands')],
+    ['edits', t('May edit'), t('files freely, asks for commands')],
+    ['plan', t('Plan only'), t('investigate and propose a plan for approval')],
+  ];
+  S.resumeFor = s.id;
+  sheetSmall(
+    t('Resume here'),
+    s.title || '',
+    `<div class="rform lform">
+    <div class="note">${t('Claude continues this session on the computer as a session launched from Smackr (claude -p). From then on it cannot ask multiple-choice questions.')}</div>
+    <label>${t('Task')}<textarea id="rTask" placeholder="${t('What should Claude do next?')}" maxlength="20000"></textarea></label>
+    <div class="modes">${M.map(([k, lbl, d]) => `<button class="opt ${S.lmode === k ? 'on' : ''}" data-lmode="${k}">${lbl}<small>${d}</small></button>`).join('')}</div>
+    <div class="dock show" style="position:static;margin:0;padding:0;border:0;background:none;box-shadow:none"><div class="row"><button class="abtn ghost" data-act="sheet-close">${t('Cancel')}</button><button class="abtn send" data-act="resume-go">${t('▶ Resume')}</button></div></div></div>`,
+  );
+  setTimeout(() => $('rTask') && $('rTask').focus(), 50);
+}
+export async function goResume() {
+  const task = $('rTask').value.trim();
+  if (!task) return toast(t('Enter a task'));
+  const r = await post('/api/resume', { s: S.resumeFor, task, mode: S.lmode });
+  if (!r.ok) return toast(r.error || t('Failed'));
+  closeSheet();
+  toast(t('▶ Claude is starting'));
+}

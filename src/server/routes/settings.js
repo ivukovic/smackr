@@ -4,6 +4,7 @@ const i18n = require('../../i18n');
 const { t } = i18n;
 const hooks = require('../../hook/install');
 const claudeVersion = require('../../hook/claude-version');
+const presence = require('../../notify/presence');
 const autostart = require('../../win/autostart');
 const ntfy = require('../../notify/ntfy');
 const webpush = require('../../notify/webpush');
@@ -34,6 +35,12 @@ module.exports = function settings(r, app) {
       hooks.write(install);
     }),
   );
+  // Smackr opened on this computer is in use → the phone stays quiet for a while (no body, no data)
+  r.post('/api/presence', ({ acc }) => {
+    if (!acc || acc.level !== 'local') throw httpError(403, t('this can only be changed on the computer Smackr runs on'));
+    presence.seen();
+    return { ok: true };
+  });
   r.post(
     '/api/autostart',
     withInfo(b => autostart.set(!!b.on)),

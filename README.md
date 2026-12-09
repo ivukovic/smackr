@@ -48,6 +48,8 @@ Working in several projects with several Claude Code sessions and subagents? Sma
 
 - **Projects → sessions → agents** (and subagents), like channels in Slack. Every session has a conversation: your prompts, Claude's messages, the tools it uses, questions and decisions.
 - **Statuses:** 🟢 working · 🟡 waiting for you · 🔵 idle · 🟠 no signal · 🔴 ↻ loop · 🔴 ⚠ API error (the turn ended on a rate limit, sign-in or server error).
+- **Supervising many agents:** how long each agent has waited (longest first), a red ⚠ when two sessions work in the same checkout, a context alert at 80 % (⚙), and the phone stays quiet while you're at the computer.
+- **Resume any session:** copy `claude --resume <id>` for a terminal, or continue it from Smackr (also from the phone).
 - **Permission mode** next to the session title: 📝 plan, ✎ accepts edits, 🤖 auto, 🔕 don't ask, and a red ⚠ when Claude runs without permission checks. In auto mode, every step the classifier blocks shows up in the conversation (🛑) and, when you are away, on the phone.
 - **Loops:** the same tool call 3× within the last 12, ping-pong A-B-A-B, or 3 errors in a row.
 - **Git:** branch, worktree, changes (+/−), commits in the session, diff in one click. Smackr only reads git.

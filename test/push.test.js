@@ -115,3 +115,20 @@ test('API error → alert right away, without the error details unless "details"
   await waitFor(() => got.length === 2);
   assert.match(got[1].body.message, /API error server_error — upstream 529/);
 });
+
+test('at the computer: waiting/done pushes are held back, loops still go out; away mode overrides', async () => {
+  const presence = require('../src/notify/presence');
+  push.update({ delaySec: 0 });
+  presence.seen();
+  ev('g', 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'ls' } });
+  for (let i = 0; i < 6; i++) ev('h', 'PreToolUse', { tool_name: 'Read', tool_input: { file_path: 'Y' } });
+  await waitFor(() => got.length === 1);
+  await sleep(300);
+  assert.equal(got.length, 1);
+  assert.match(got[0].body.title, /loop/);
+  require('../src/control/approve').update({ away: true });
+  ev('i', 'PermissionRequest', { tool_name: 'Bash', tool_input: { command: 'ls' } });
+  await waitFor(() => got.length === 2);
+  require('../src/control/approve').update({ away: false });
+  presence.reset();
+});

@@ -569,6 +569,19 @@ function renderModal() {
         .join('')}</select></label>`;
       h += `<div class="line m">${tr('“Waiting for you” arrives with the highest priority (pops up over the screen). The topic name is secret.')}</div>`;
     }
+    const wk = { ctxPct: 80, quietAtPc: true, ...(i.notify || {}) };
+    h += `<h3>${tr('While Claude works')}</h3>`;
+    h += `<label class="chk"><input type="checkbox" data-opt="quietAtPc" ${wk.quietAtPc ? 'checked' : ''}> ${tr('Quiet the phone while I am at the computer (no “waiting”, “done” or context pushes for 2 minutes after I use Smackr here or type a prompt; loops and API errors still go out; away mode overrides)')}</label>`;
+    h += `<label class="chk">${tr('Context alert at')}: <select data-num="ctxPct" class="btn">${[
+      [0, tr('off')],
+      [70, '70 %'],
+      [80, '80 %'],
+      [90, '90 %'],
+    ]
+      .map(([v, lbl]) => `<option value="${v}" ${Number(wk.ctxPct) === v ? 'selected' : ''}>${lbl}</option>`)
+      .join('')}</select></label>`;
+    if (!(i.statusline && i.statusline.installed))
+      h += `<div class="line m">${tr('The context alert needs the status line (Usage and limits → Connect status line).')}</div>`;
     const dn = { desktop: true, desktopDone: false, ...(i.notify || {}) };
     h += `<h3>${tr('Pop-up notifications on the computer')}</h3>`;
     h += `<label class="chk"><input type="checkbox" data-opt="desktop" ${dn.desktop ? 'checked' : ''}> ${tr('<b>Pop up as soon as Claude needs an answer</b> (even when Smackr is not open) — with a “Reply in Claude” button')}</label>`;

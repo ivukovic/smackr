@@ -1,6 +1,6 @@
 // Smackr · sidebar: shortcuts, projects and sessions.
 import { t } from './i18n.js';
-import { $, S, activeLoop, esc, isOld, waitingAgents } from './core.js';
+import { $, S, STN, activeLoop, byWait, esc, isOld, waited, waitingAgents } from './core.js';
 function sessionState(s) {
   if (waitingAgents(s).length) return 'waiting';
   if (s.agents.some(activeLoop)) return 'loop';
@@ -17,6 +17,11 @@ const SDOT = {
   working: 'var(--work)',
   idle: 'var(--dim2)',
   ended: '#3b2f5e',
+};
+// tooltip: the waiting agent's question and how long it has waited, otherwise the last line
+const tip = s => {
+  const w = waitingAgents(s).sort(byWait)[0];
+  return w ? (w.waitMsg || STN.waiting) + ' · ' + waited(w).text : s.last || s.title || s.id;
 };
 const unread = s => (s.seq || 0) > (S.seen[s.id] || 0) && s.id !== S.sel;
 
@@ -61,7 +66,7 @@ export function renderNav() {
     if (open)
       for (const s of list.slice(0, 8)) {
         const st = sessionState(s);
-        h += `<div class="it sess ${s.id === S.sel && S.view === 'session' ? 'sel' : ''} ${unread(s) ? 'unread' : ''}" data-sess="${esc(s.id)}" title="${esc(s.last || s.title || s.id)}"><span class="sd" style="--c:${SDOT[st]}"></span><span class="nm">${s.goal ? '🎯 ' : s.looping && !s.ended ? '🔁 ' : ''}${esc(s.title || t('new session'))}</span>${s.ctx >= 85 ? '<span class="badge" title="' + t('context almost full') + '" style="background:rgba(244,63,94,.25);color:#fda4af">' + Math.round(s.ctx) + '%</span>' : ''}${st === 'loop' ? '<span class="badge">↻</span>' : ''}${waitingAgents(s).length ? '<span class="badge y">!</span>' : ''}</div>`;
+        h += `<div class="it sess ${s.id === S.sel && S.view === 'session' ? 'sel' : ''} ${unread(s) ? 'unread' : ''}" data-sess="${esc(s.id)}" title="${esc(tip(s))}"><span class="sd" style="--c:${SDOT[st]}"></span><span class="nm">${s.goal ? '🎯 ' : s.looping && !s.ended ? '🔁 ' : ''}${esc(s.title || t('new session'))}</span>${s.ctx >= 85 ? '<span class="badge" title="' + t('context almost full') + '" style="background:rgba(244,63,94,.25);color:#fda4af">' + Math.round(s.ctx) + '%</span>' : ''}${s.conflicts && s.conflicts.length ? '<span class="badge" style="background:rgba(248,113,113,.25);color:#fecaca" title="' + esc(t('another session works in the same checkout')) + '">⚠</span>' : ''}${st === 'loop' ? '<span class="badge">↻</span>' : ''}${waitingAgents(s).length ? '<span class="badge y">!</span>' : ''}</div>`;
       }
   }
   $('nav').innerHTML = h;

@@ -1,6 +1,6 @@
 // Smackr · the "Waiting for you" and "Active now" views.
 import { t } from './i18n.js';
-import { REPLY_URL, S, STN, activeLoop, ago, av, esc, isOld, waitingAgents } from './core.js';
+import { REPLY_URL, S, STN, activeLoop, ago, av, byWait, esc, isOld, waitedTag, waitingAgents } from './core.js';
 import { approveBtns, canAnswer, canApprove, nextReq } from './session.js';
 function approveCard() {
   const ap = (S.info && S.info.approve) || {};
@@ -62,7 +62,7 @@ export function renderWaiting() {
       approveCard() +
       `<div class="empty">${t('<b>Nobody is waiting for you.</b><br><br>When Claude asks for an answer or permission, it shows up here (and a notification pops up).')}</div>`
     );
-  list.sort((x, y) => x[1].lastAt - y[1].lastAt);
+  list.sort((x, y) => byWait(x[1], y[1]));
   return (
     approveCard() +
     list
@@ -71,7 +71,7 @@ export function renderWaiting() {
           s,
           a,
         ]) => `<div class="msg" data-sess="${esc(s.id)}" style="cursor:pointer"><div class="gutter">${av(a.parent ? a.name : 'Claude', a.parent ? a.id : 'main', a.status)}</div><div class="body">
-    <div class="hd"><b>${esc(a.parent ? a.name : 'Claude')}</b><span class="tag"># ${esc(s.projectName)}</span><time>${ago(a.lastAt)}</time></div>
+    <div class="hd"><b>${esc(a.parent ? a.name : 'Claude')}</b><span class="tag"># ${esc(s.projectName)}</span>${waitedTag(a) || `<time>${ago(a.lastAt)}</time>`}</div>
     <div class="sub" style="margin-bottom:2px">${esc(s.title || '')}</div>
     ${
       a.reqKind === 'next'

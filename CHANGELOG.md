@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.4.0 — Supervising many agents
+
+- **How long each agent has waited** ("waiting 4 min") on ⏳ *Waiting for you*, in the mini window, the dock title and
+  the sidebar tooltip; amber from 5 min, red from 15 min. The longest wait comes first.
+- **Conflict warning:** two live sessions working in the same checkout (the same git root) get a red
+  "⚠ 2 sessions in this checkout" chip (click → the other session), a ⚠ in the sidebar and one note in the conversation.
+  Sessions in separate worktrees are not a conflict. In the app only — no push.
+- **Context alert:** when a session's context crosses 80 % (⚙ → *While Claude works*: off/70/80/90), one note and one
+  notification, again only after it drops below (compaction, `/clear`). Needs the status line.
+- **Quiet the phone while you're at the computer** (on by default): for 2 minutes after you use Smackr on the
+  computer or type a prompt in a terminal, ntfy and Web Push skip "waiting", "done" and context alerts. Loops and API
+  errors still go out; away mode overrides; what was held back goes out when you leave, if it still matters.
+  New `POST /api/presence` (computer only, no data).
+- **Resume any session:** *⧉ Resume command* copies `claude --resume <id>` for the computer's shell (PowerShell on
+  Windows); *▶ Resume here* continues it as a session launched from Smackr (`claude -p --resume`, task via stdin, the
+  usual modes). New `POST /api/resume`; the id must be a UUID, the folder must exist, the launch limit applies.
+- Spec: `docs/specs/010-supervising-many-agents.md`.
+
 ## 3.3.0 — Question wizard, answered the official way; Claude Code catch-up
 
 - **Only the current Claude Code is supported (2.1.340 or newer).** At startup Smackr runs `claude --version`; with an

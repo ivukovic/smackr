@@ -7,6 +7,9 @@ const state = require('../../core/state');
 const usage = require('../../core/usage');
 const approve = require('../../control/approve');
 const gate = require('../../control/gate');
+const launch = require('../../control/launch');
+const ntfy = require('../../notify/ntfy');
+const presence = require('../../notify/presence');
 const { json, readJson, query } = require('../http');
 
 module.exports = function hookIngest(app) {
@@ -35,7 +38,10 @@ module.exports = function hookIngest(app) {
       res.writeHead(204);
       res.end();
       try {
-        if (usage.setLimits(b)) app.broadcast();
+        const changed = usage.setLimits(b);
+        const cx = b && b.session_id ? usage.contextFor(b.session_id) : null;
+        if (cx) state.contextLevel(b.session_id, cx.ctx, ntfy.prefs().ctxPct);
+        if (changed) app.broadcast();
       } catch (e) {
         log.error('Status line error: ' + e.message);
       }
@@ -64,6 +70,8 @@ module.exports = function hookIngest(app) {
         res.end();
       }
       app.lastEventAt = C.clock.now();
+      // you typed a prompt in a terminal → you are at the computer (sessions launched from Smackr do not count)
+      if (b.hook_event_name === 'UserPromptSubmit' && !launch.isLaunched(String(b.session_id || ''))) presence.seen();
       try {
         state.handle(b);
       } catch (e) {

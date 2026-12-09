@@ -165,6 +165,43 @@ function start({ root, task, mode = 'ask', worktree = false }) {
   runs.set(run.sid, run);
   return spawnClaude(run, task.slice(0, 20000), false);
 }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * Any Claude Code session (not only one launched from Smackr) continues as a launched one: `claude -p --resume <id>`.
+ * The id must be a UUID and the folder must exist; nothing else from the request reaches the command.
+ */
+function resumeAny({ sid, cwd, project, task, mode = 'ask' }) {
+  sid = String(sid || '');
+  if (!UUID.test(sid)) throw new Error(t('not a Claude Code session id'));
+  if (!MODES[mode]) throw new Error(t('unknown mode'));
+  if (!String(task || '').trim()) throw new Error(t('empty task'));
+  const c = cfg();
+  if (!c.enabled) throw new Error(t('launching from Smackr is off'));
+  if ([...runs.values()].filter(r => r.running).length >= c.maxRuns)
+    throw new Error(t('{n} sessions launched from Smackr are already running', { n: c.maxRuns }));
+  const run = runs.get(sid);
+  if (run) run.mode = mode;
+  else {
+    if (!cwd || !fs.existsSync(cwd)) throw new Error(t('the folder no longer exists'));
+    runs.set(sid, {
+      sid,
+      cwd,
+      project: project || cwd,
+      mode,
+      worktree: false,
+      branch: null,
+      task: String(task).slice(0, 300),
+      startedAt: C.clock.now(),
+      adopted: true,
+    });
+  }
+  try {
+    return resume(sid, task);
+  } catch (e) {
+    if (!run) runs.delete(sid); // not started → it stays an ordinary session
+    throw e;
+  }
+}
 function resume(sid, text) {
   const run = runs.get(sid);
   if (!run) throw new Error(t('this session was not launched from Smackr'));
@@ -206,6 +243,7 @@ module.exports = {
   update,
   start,
   resume,
+  resumeAny,
   kill,
   get,
   isLaunched,

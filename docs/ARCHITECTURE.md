@@ -40,6 +40,7 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 | | `events/control.js` | permissions, Claude's questions, plans, your decisions, ⏹ and budget |
 | | `events/subagents.js` | linking and finishing subagents |
 | | `view.js`, `persist.js`, `debug.js` | snapshot for the UI, `state.json`, diagnostics without content |
+| | `conflicts.js` | two live sessions in the same checkout (git root of `cwd`) |
 | | `loops.js` | call signatures and loop detection |
 | | `todos.js` | Claude's todo list (TodoWrite, TaskCreate/TaskUpdate) |
 | | `project.js` | project = the git root above `cwd` |
@@ -58,6 +59,7 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 | | `qr.js` | dependency-free QR encoder |
 | | `tailscale.js` | Tailscale Serve and the remembered address of the computer |
 | `notify/` | `ntfy.js`, `webpush.js`, `desktop.js` | phone notifications (ntfy, Web Push) and the Windows toast |
+| | `presence.js` | "at the computer" (Smackr in use here, or a terminal prompt) → phone pushes wait |
 | `server/` | `index.js` | assembles the server: access → pairing → routes → static files; live stream |
 | | `auth.js` | access levels (`local`, `device`, `net`, `unpaired`), Tailscale identity, rate limiting |
 | | `router.js`, `http.js` | small router, JSON, CSP and security headers |
@@ -114,6 +116,6 @@ The tools are `devDependencies` only; Smackr itself still has no dependencies.
 
 ## Tests
 
-`npm test` builds `dist/` and runs `node --test` (160 tests): unit tests for the modules and E2E through the real hook and
+`npm test` builds `dist/` and runs `node --test` (165 tests): unit tests for the modules and E2E through the real hook and
 server (`test/control`, `guard`, `plan`, `launch` with a fake `claude`, `devices` as if through Tailscale Serve, `tailscale` with a fake CLI, `i18n`).
 CI: Windows, macOS, Linux × Node 20 and 22 + the `.exe`.

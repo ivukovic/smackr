@@ -4,6 +4,7 @@ const C = require('../../config');
 const { t: tr } = require('../../i18n');
 const { baseName } = require('../project');
 const { store, now } = require('./store');
+const { conflictsOf } = require('./conflicts');
 
 /** @typedef {import('../../types').Session} Session */
 /** @typedef {import('../../types').Agent} Agent */
@@ -43,6 +44,7 @@ function agentView(s, a, t) {
     tool: a.tool,
     detail: a.detail,
     waitMsg: a.waitMsg,
+    waitSince: waiting ? a.waitSince || a.lastAt : null,
     plan: waiting && a.plan ? a.plan : null,
     risky: waiting && !!a.risky,
     req: a.req || null,
@@ -74,6 +76,7 @@ function sessionView(s, t) {
     last: lastLine(s),
     goal: s.goal || null,
     mode: s.mode || null,
+    conflicts: conflictsOf(s, t).map(o => ({ id: o.id, title: o.title || '' })),
     looping: s.looping || null,
     todos: s.todos && s.todos.length ? s.todos : null,
     ...(decorate ? decorate(s) : {}),

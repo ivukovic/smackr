@@ -119,6 +119,25 @@ const handlers = {
 
 // ---------- called from outside (server, gate) ----------
 
+/**
+ * The status line reported the session's context: crossing the threshold upwards → a note and an alert,
+ * once until it drops below again (after compaction or /clear).
+ */
+function contextLevel(sid, pct, threshold) {
+  const s = store.sessions.get(String(sid));
+  if (!s || !threshold || typeof pct !== 'number') return;
+  if (pct < threshold) {
+    s.ctxAlerted = false;
+    return;
+  }
+  if (s.ctxAlerted) return;
+  s.ctxAlerted = true;
+  const text = t('Context at {pct}% — Claude will compact soon', { pct: Math.round(pct) });
+  feed(s, { kind: 'system', text });
+  emit('alert', s, s.agents.main, 'ctx', text);
+  changed();
+}
+
 /** a decision from Smackr: record it in the conversation and clear "waiting" */
 function decided(sid, agentId, behavior, via, extra = {}) {
   const s = store.sessions.get(sid);
@@ -211,4 +230,15 @@ function launchExit(sid, code, err) {
   changed();
 }
 
-module.exports = { handlers, permissionRequest, askQuestion, halted, autoAllowedText, decided, stopRequested, recentlyHalted, launchExit };
+module.exports = {
+  handlers,
+  permissionRequest,
+  askQuestion,
+  halted,
+  autoAllowedText,
+  decided,
+  contextLevel,
+  stopRequested,
+  recentlyHalted,
+  launchExit,
+};
