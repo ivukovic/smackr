@@ -73,7 +73,144 @@ test('off: ordinary tools and questions pass at once, without output', async () 
   assert.equal(s.agents[0].status, 'idle');
 });
 
-test('question: the answer from Smackr reaches Claude as the reason, no question in the terminal', async () => {
+// Claude Code ≥ 2.1.85: AskUserQuestion is answered with allow + updatedInput { questions (unchanged), answers }
+const official = out => {
+  const o = JSON.parse(out).hookSpecificOutput;
+  assert.equal(o.hookEventName, 'PreToolUse');
+  assert.equal(o.permissionDecision, 'allow');
+  return o.updatedInput;
+};
+const asking = async (sid, input) => {
+  const hook = fire(ev('PreToolUse', sid, { tool_name: 'AskUserQuestion', tool_input: input }));
+  return { hook, req: await reqOf(sid, 'ask') };
+};
+
+test('wizard: a single-select answer by index gives Claude the exact label and the original questions', async () => {
+  await post('/api/approve', { enabled: true, waitSec: 60 });
+  const { hook, req } = await asking('w1', ASK);
+  const d = await post('/api/decide', {
+    id: req,
+    behavior: 'answer',
+    picks: [
+      { q: 0, options: [1] },
+      { q: 1, options: [2, 0], other: 'and a FAQ' },
+    ],
+  });
+  assert.equal(d.status, 200);
+  const u = official((await hook).out);
+  assert.deepEqual(u.questions, ASK.questions);
+  assert.deepEqual(u.answers, { 'Which database do we use?': 'MongoDB', 'What to add?': ['Tests', 'Docker', 'and a FAQ'] });
+  const f = (await request(port, { path: '/api/feed?s=w1' })).json.feed;
+  assert.equal(f.find(x => x.kind === 'decision').text, 'Answer · Baza → MongoDB · Extras → Tests, Docker, and a FAQ');
+  assert.equal((await post('/api/decide', { id: req, behavior: 'answer', picks: [] })).status, 409, 'decided elsewhere');
+});
+
+test('wizard: labels with quotes, arrows, emoji and 80+ characters come back byte-identical; free text in single-select', async () => {
+  const long = 'Use the "strict" mode → keep 🚀 everything ' + 'x'.repeat(70);
+  const input = {
+    questions: [
+      { question: 'Mode “now”?', header: 'Mode', multiSelect: false, options: [{ label: long, description: 'd' }, { label: 'B' }] },
+      { question: 'Name?', header: 'Name', multiSelect: false, options: [{ label: 'A' }, { label: 'C' }] },
+    ],
+  };
+  const { hook, req } = await asking('w2', input);
+  const full = (await request(port, { path: '/api/feed?s=w2' })).json.asks.find(x => x.id === req);
+  assert.equal(full.questions[0].options[0].label, long, 'the wizard gets the uncut label');
+  await post('/api/decide', {
+    id: req,
+    behavior: 'answer',
+    picks: [
+      { q: 1, other: '  my own name  ' },
+      { q: 0, options: [0] },
+    ],
+  });
+  const u = official((await hook).out);
+  assert.equal(JSON.stringify(u.questions), JSON.stringify(input.questions));
+  assert.deepEqual(u.answers, { 'Mode “now”?': long, 'Name?': 'my own name' });
+});
+
+test('wizard: invalid answers → 400 and the hook keeps waiting', async () => {
+  const { hook, req } = await asking('w3', ASK);
+  const bad = [
+    [{ q: 0, options: [0] }], // a question missing
+    [
+      { q: 0, options: [0, 1] },
+      { q: 1, options: [0] },
+    ], // two picks for single-select
+    [
+      { q: 0, options: [0], other: 'also' },
+      { q: 1, options: [0] },
+    ], // option and Other for single-select
+    [
+      { q: 0, options: [5] },
+      { q: 1, options: [0] },
+    ], // index out of range
+    [
+      { q: 0, options: [0] },
+      { q: 1, options: [], other: '   ' },
+    ], // empty Other
+    [
+      { q: 0, options: [0] },
+      { q: 1, other: 'x'.repeat(1001) },
+    ], // Other too long
+    [
+      { q: 0, options: [0] },
+      { q: 0, options: [1] },
+    ], // the same question twice
+  ];
+  for (const picks of bad) {
+    const r = await post('/api/decide', { id: req, behavior: 'answer', picks });
+    assert.equal(r.status, 400, JSON.stringify(picks));
+    assert.ok(r.json.error);
+  }
+  assert.equal((await post('/api/decide', { id: req, behavior: 'maybe' })).status, 400);
+  assert.equal((await sess('w3')).agents[0].reqKind, 'ask', 'still waiting');
+  assert.equal(
+    (
+      await post('/api/decide', {
+        id: req,
+        behavior: 'answer',
+        picks: [
+          { q: 0, options: [0] },
+          { q: 1, other: 'x'.repeat(1000) },
+        ],
+      })
+    ).status,
+    200,
+  );
+  assert.equal(official((await hook).out).answers['What to add?'][0].length, 1000);
+});
+
+test('wizard: Skip and a reply in your own words are deny reasons', async () => {
+  let { hook, req } = await asking('w4', ASK);
+  await post('/api/decide', { id: req, behavior: 'deny' });
+  let o = JSON.parse((await hook).out).hookSpecificOutput;
+  assert.equal(o.permissionDecision, 'deny');
+  assert.match(o.permissionDecisionReason, /chose not to answer/);
+  ({ hook, req } = await asking('w5', ASK));
+  assert.equal((await post('/api/decide', { id: req, behavior: 'reply', text: '  ' })).status, 400);
+  await post('/api/decide', { id: req, behavior: 'reply', text: 'Use Postgres, no extras' });
+  o = JSON.parse((await hook).out).hookSpecificOutput;
+  assert.equal(o.permissionDecision, 'deny');
+  assert.equal(o.permissionDecisionReason, 'The user answered in their own words instead of picking an option:\nUse Postgres, no extras');
+  const f = (await request(port, { path: '/api/feed?s=w5' })).json.feed;
+  assert.equal(f.find(x => x.kind === 'decision').text, 'Answer · Use Postgres, no extras');
+});
+
+test('wizard: questions too large for Smackr (over 64 KB) are left to the terminal', async () => {
+  const big = {
+    questions: [
+      { question: 'Big?', header: 'Big', multiSelect: false, options: [{ label: 'A', preview: 'x'.repeat(70000) }, { label: 'B' }] },
+    ],
+  };
+  const t0 = Date.now();
+  const r = await fire(ev('PreToolUse', 'w6', { tool_name: 'AskUserQuestion', tool_input: big }));
+  assert.equal(r.out, '');
+  assert.ok(Date.now() - t0 < 8000);
+  assert.equal((await sess('w6')).agents[0].req, null);
+});
+
+test('question (old answer shape, one more release): mapped by question text to the official answer', async () => {
   await post('/api/approve', { enabled: true, waitSec: 60 });
   await fire(ev('UserPromptSubmit', 'q1', { prompt: 'build a shop' }));
   const hook = fire(ev('PreToolUse', 'q1', { tool_name: 'AskUserQuestion', tool_input: ASK }));
@@ -83,22 +220,19 @@ test('question: the answer from Smackr reaches Claude as the reason, no question
   assert.equal(s.agents[0].ask.length, 2);
   assert.equal(s.agents[0].ask[1].multi, true);
   assert.equal(s.agents[0].ask[0].options[0].label, 'PostgreSQL');
-  assert.equal((await post('/api/decide', { id: req, behavior: 'answer', answers: [] })).status, 409, 'an empty answer does not pass');
+  assert.equal((await post('/api/decide', { id: req, behavior: 'answer', answers: [] })).status, 400, 'an empty answer does not pass');
   const d = await post('/api/decide', {
     id: req,
     behavior: 'answer',
     answers: [
       { q: 'Which database do we use?', a: 'PostgreSQL' },
-      { q: 'What to add?', a: 'Tests, CI' },
+      { q: 'What to add?', a: 'Tests, CI, a README' },
     ],
   });
   assert.equal(d.json.ok, true);
-  const r = await hook;
-  const o = JSON.parse(r.out).hookSpecificOutput;
-  assert.equal(o.hookEventName, 'PreToolUse');
-  assert.equal(o.permissionDecision, 'deny');
-  assert.match(o.permissionDecisionReason, /Which database do we use\? → PostgreSQL/);
-  assert.match(o.permissionDecisionReason, /Tests, CI/);
+  const u = official((await hook).out);
+  assert.deepEqual(u.questions, ASK.questions);
+  assert.deepEqual(u.answers, { 'Which database do we use?': 'PostgreSQL', 'What to add?': ['Tests', 'CI', 'a README'] });
   const f = (await request(port, { path: '/api/feed?s=q1' })).json.feed;
   assert.ok(f.find(x => x.kind === 'question'));
   assert.match(f.find(x => x.kind === 'decision').text, /PostgreSQL/);

@@ -48,7 +48,7 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 | | `git.js` | branch, changes, diff, output (read-only) |
 | | `memory.js` | the session's CLAUDE.md files (read-only) |
 | | `redact.js` | hiding secrets (tokens, passwords, keys) |
-| `control/` | `approve.js` | requests waiting for your decision (permission, question, next task) and the output for Claude Code |
+| `control/` | `approve.js` | requests waiting for your decision (permission, question, next task) and the output for Claude Code; questions keep Claude's original `questions` and are answered with `updatedInput` (Claude Code ≥ 2.1.85) |
 | | `gate.js` | decisions made immediately on an event: ⏹, "Always allow", loop guard, budget, task queue, sessions from Smackr |
 | | `rules.js` | "Always allow" rules (safe matching, no chained commands) |
 | | `queue.js` | task queue per session |
@@ -71,7 +71,12 @@ Styles are in `css/`, scripts in `js/` — no inline code, so the CSP allows onl
 
 The main app is ES modules with explicit `import`/`export`; the page loads only `js/app.js`, which loads the rest.
 The shared state `S` and helpers are in `js/core.js`. Modules per view: `nav`, `session`, `views`, `usage`, `mini`,
-`render`, `events`, `dock`, `queue`, `devices`, `launch`, `sheets`, `push`. For poking around in the console: `window.radar`.
+`render`, `events`, `dock`, `wizard`, `queue`, `devices`, `launch`, `sheets`, `push`. For poking around in the console: `window.radar`.
+
+Claude's questions: `dock.js` opens `wizard.js` with the full questions that `GET /api/feed` returns as `asks`
+(the state only carries a shortened copy). The wizard sends option **indexes** (`picks`) to `POST /api/decide`;
+`control/approve.js` maps them to the exact labels and the hook prints
+`allow` + `updatedInput: { questions, answers }`. HTML option previews render only in `<iframe sandbox="">`.
 
 ## Translations
 
@@ -108,6 +113,6 @@ The tools are `devDependencies` only; Smackr itself still has no dependencies.
 
 ## Tests
 
-`npm test` builds `dist/` and runs `node --test` (147 tests): unit tests for the modules and E2E through the real hook and
+`npm test` builds `dist/` and runs `node --test` (153 tests): unit tests for the modules and E2E through the real hook and
 server (`test/control`, `guard`, `plan`, `launch` with a fake `claude`, `devices` as if through Tailscale Serve, `tailscale` with a fake CLI, `i18n`).
 CI: Windows, macOS, Linux × Node 20 and 22 + the `.exe`.

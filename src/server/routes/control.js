@@ -40,10 +40,11 @@ function routes(r, app) {
     const x = approve.decide(String(body.id || ''), String(body.behavior || ''), {
       via: '',
       answers: body.answers,
+      picks: body.picks,
       text: body.text,
       message: body.message,
     });
-    if (!x.ok) throw httpError(409, x.error);
+    if (!x.ok) throw httpError(x.code || 409, x.error);
     return { ok: true, status: x.status };
   });
   r.post('/api/stop', ({ body }) => {

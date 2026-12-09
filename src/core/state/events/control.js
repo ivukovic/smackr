@@ -63,10 +63,20 @@ function askQuestion(s, a, p) {
   setStatus(a, 'waiting');
   a.waitMsg = t('asks: {q}', { q: qs[0] ? qs[0].q : t('needs your answer') });
   a.ask = qs;
-  a.req = p.radar_req_id ? String(p.radar_req_id) : null;
+  // the answer echoes the questions back unchanged; over 64 KB Smackr does not take the question → the terminal asks
+  const fits = raw.length > 0 && Buffer.byteLength(JSON.stringify(raw)) <= 64 * 1024;
+  a.req = p.radar_req_id && fits ? String(p.radar_req_id) : null;
   a.reqKind = a.req ? 'ask' : null;
   feed(s, { kind: 'question', agent: a.id, questions: qs, req: a.req, text: a.waitMsg });
-  if (a.req) emit('approval', s, a, { id: a.req, kind: 'ask', questions: qs, detail: a.waitMsg, wait: Number(p.radar_wait) || 0 });
+  if (a.req)
+    emit('approval', s, a, {
+      id: a.req,
+      kind: 'ask',
+      questions: qs,
+      questionsRaw: raw,
+      detail: a.waitMsg,
+      wait: Number(p.radar_wait) || 0,
+    });
   emit('waiting', s, a);
 }
 
@@ -125,17 +135,21 @@ function decided(sid, agentId, behavior, via, extra = {}) {
       }
       break;
     case 'answer':
+    case 'reply': {
+      // free text may contain secrets → redact; e.g. "Answer · Format → Summary · Sections → Intro, Outro"
+      const parts = behavior === 'reply' ? [extra.text || ''] : (extra.answers || []).map(x => x.h + ' → ' + x.v);
       feed(s, {
         kind: 'decision',
         agent: 'you',
         behavior: 'allow',
-        text: t('Answer') + ': ' + (extra.answers || []).map(x => x.a).join(' · ') + v,
+        text: short(redact([t('Answer'), ...parts].join(' · ')), 400) + v,
       });
       if (a) {
         setStatus(a, 'working');
         a.detail = t('✓ answered — continuing…');
       }
       break;
+    }
     case 'next':
       feed(s, { kind: 'prompt', agent: 'you', text: short(extra.text || '', 400) + '  · ' + t('from Smackr') });
       if (a) {

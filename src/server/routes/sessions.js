@@ -8,6 +8,7 @@ const usage = require('../../core/usage');
 const git = require('../../core/git');
 const { memoryFiles } = require('../../core/memory');
 const hooks = require('../../hook/install');
+const approve = require('../../control/approve');
 const { httpError } = require('../http');
 
 const session = q => {
@@ -46,6 +47,8 @@ module.exports = function sessions(r, app) {
       return { kind: 'say', agent, text: x.text, t: x.t, n: 0 };
     });
     f.feed = f.feed.concat(says).sort((a, b) => a.t - b.t || (a.n || 0) - (b.n || 0));
+    // the question wizard needs the full questions (labels uncut, option previews) of requests still waiting
+    f.asks = approve.asksFor(sid);
     return f;
   });
   r.get('/api/memory', ({ query }) => ({ files: memoryFiles(session(query)) }));

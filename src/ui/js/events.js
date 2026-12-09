@@ -4,7 +4,7 @@ import { $, S, persist, post, toast } from './core.js';
 import { openDiff } from './session.js';
 import { loadUsage } from './usage.js';
 import { render, select } from './render.js';
-import { D, paintOpts, sendAnswer, sendNext } from './dock.js';
+import { D, sendNext } from './dock.js';
 import { addQueue } from './queue.js';
 import { goLaunch, openLaunch } from './launch.js';
 import { openMemory, openRule, openRules, openTodos, saveRule, showMem } from './sheets.js';
@@ -91,24 +91,6 @@ document.addEventListener(
     if (e.target.closest('[data-act="rules"]')) {
       e.stopPropagation();
       openRules();
-      return;
-    }
-    const op = e.target.closest('[data-opt]');
-    if (op) {
-      const [qi, oi] = op.dataset.opt.split(':').map(Number);
-      const q = D.qs[qi];
-      const set = D.sel[qi] || (D.sel[qi] = new Set());
-      if (q.multi) set.has(oi) ? set.delete(oi) : set.add(oi);
-      else {
-        const had = set.has(oi);
-        set.clear();
-        if (!had) set.add(oi);
-      }
-      paintOpts();
-      return;
-    }
-    if (e.target.closest('[data-act="ask-send"]')) {
-      sendAnswer();
       return;
     }
     if (e.target.closest('[data-act="plan-ok"]')) {
@@ -216,8 +198,7 @@ document.addEventListener(
       toast(S.data.away ? t('Away mode — when Claude finishes, it waits for your next task') : t('Back at the computer'));
       return;
     }
-    const t = e.target.closest('[data-act="ap-toggle"]');
-    if (t) {
+    if (e.target.closest('[data-act="ap-toggle"]')) {
       S.info = await post('/api/approve', { enabled: !(S.data && S.data.approve) });
       if (S.data) S.data.approve = S.info.approve && S.info.approve.enabled;
       render();

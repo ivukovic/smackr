@@ -62,7 +62,7 @@ Working in several projects with several Claude Code sessions and subagents? Sma
 
 - **✓ Allow / ✗ Deny** permissions, with a comment for Claude.
 - **⟳ Always allow** — rules (e.g. `mvn test`, edits in `src/`, one domain) for one project or all projects.
-- **Answer Claude's multiple-choice questions** (one or more options, or your own answer).
+- **Answer Claude's multiple-choice questions** in a step-by-step wizard like the terminal's: one question per step, an "Other…" answer, a review step, then all answers at once — Claude gets them as a normal answer.
 - **📝 Approve a plan** or send it back with a comment.
 - **Away mode:** when Claude finishes, it waits for your next task from the phone.
 - **📋 Task queue:** line up several tasks in advance; Claude works through them one after another.
@@ -85,7 +85,7 @@ Working in several projects with several Claude Code sessions and subagents? Sma
 
 | What | Needed? | Notes |
 |---|---|---|
-| **Claude Code** | yes | The CLI, signed in. Smackr uses its hooks and status line. For an older Claude Code, start Smackr with `--basic`. |
+| **Claude Code** | yes | The CLI, signed in. Smackr uses its hooks and status line. Answering Claude's questions from Smackr needs **Claude Code 2.1.85 or newer**; with an older one, answer them in the terminal. For a much older Claude Code, start Smackr with `--basic`. |
 | **Windows 10/11, macOS or Linux** | yes | On Windows, `Smackr.exe` is the easiest. |
 | **Node.js 20+** | only without the `.exe` | `node --version`. Also runs on 18.17+, but is tested on 20 and 22. |
 | **Pro or Max subscription** | for limits | Claude Code reports the 5-hour and weekly limit percentages only with a subscription. Everything else works without one. |
@@ -181,6 +181,16 @@ Everything is turned on in **⏳ Waiting for you** (off by default).
 | **Away from the computer** | When Claude finishes, it waits for your next task from Smackr instead of stopping. |
 | **Launching Claude from Smackr** | ＋ New session: Smackr runs `claude -p` in a project it already knows. Modes: *Ask me* (everything except reading needs approval), *May edit* (files freely, asks for commands), *Plan only*. Optionally in a new git worktree (`<project>.smackr/<task>`, branch `smackr/<task>`). |
 | **Protection while you are away** | 🛡 loop guard (the 3rd identical call is blocked with a message to Claude, the 6th stops it) and 💸 budget. |
+
+**Claude's questions** open as a wizard above the conversation — on the computer and the phone:
+
+![Claude's questions on the phone: one step per question, then Review](docs/images/question-wizard.png)
+
+- One step per question (its header is the tab), options with their descriptions, **Other…** for your own words, several choices where Claude allows them, and option previews when Claude sends them.
+- **Review** shows every answer with *Edit*; **Submit answers** sends them all at once. A single question with one choice is sent right after you tap it (with a 3-second *Undo*).
+- Keyboard: `1`–`4` pick, `5`/`o` Other, `Space` toggles, `Enter` next/submit, `←`/`→` steps, `Esc` one step back.
+- *Skip — let Claude decide* and *Reply in your own words instead…* are always there. Your answers in progress survive switching views and reloading.
+- Claude receives the answers the official way (needs Claude Code 2.1.85+), exactly as if you had picked them in the terminal.
 
 **"Always allow" rules** (the ⟳ Always button next to a permission): a Bash command prefix, edits in a folder, a domain for WebFetch — for one project or all of them. Commands containing `&&`, `||`, `;`, `|`, `>`, `` ` `` or `$(…)` **never** pass a rule, and risky commands (`rm -r…`, `git push --force`, `curl … | sh`, `DROP TABLE`…) cannot be allowed permanently.
 

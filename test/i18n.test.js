@@ -90,3 +90,12 @@ test('API: language can be read and changed; the dictionary is public (the pairi
     server.closeAll();
   }
 });
+
+test('the translator is never shadowed: a local `t` in a file that imports t() breaks every t() in its scope', () => {
+  for (const f of files(SRC).filter(x => x.endsWith('.js'))) {
+    const src = fs.readFileSync(f, 'utf8');
+    if (!/import \{ t \} from '\.\/i18n\.js'|const \{ t \} = require\(/.test(src)) continue;
+    const bad = src.split('\n').findIndex(l => /\b(const|let|var) t\s*=|\bfunction \w*\(\s*t\s*[,)]|\(\s*t\s*\)\s*=>/.test(l));
+    assert.equal(bad, -1, `${path.relative(SRC, f)}:${bad + 1} declares its own t`);
+  }
+});

@@ -64,7 +64,7 @@
  * @property {string} q
  * @property {string} header
  * @property {boolean} multi
- * @property {{label: string, desc: string}[]} options
+ * @property {{label: string, desc: string, preview?: string}[]} options
  */
 
 /**
@@ -148,12 +148,14 @@
  * @property {string} [tool]
  * @property {any} [input]
  * @property {string} [detail]
- * @property {Question[]|null} [questions]
+ * @property {Question[]|null} [questions]  shortened and redacted, for display
+ * @property {any[]|null} [questionsRaw]    AskUserQuestion's original questions, echoed back to Claude unchanged
  * @property {number} t
  * @property {number} expires
- * @property {'pending'|'allow'|'deny'|'answer'|'next'|'done'|'expired'} status
+ * @property {'pending'|'allow'|'deny'|'answer'|'reply'|'next'|'done'|'expired'} status
  * @property {Function[]} waiters
- * @property {{q: string, a: string}[]} [answers]
+ * @property {Record<string, string|string[]>} [answers]  official answers: exact question text → exact label(s) or free text
+ * @property {{h: string, v: string}[]} [answerList]      the same for the conversation: header → value
  * @property {string} [text]
  * @property {string} [message]
  * @property {string} [via]
@@ -165,8 +167,9 @@
  * @typedef {object} DecideOptions
  * @property {boolean} [byTokenOnly]    only via the secret token (links in notifications)
  * @property {string} [via]             where the decision came from (for the conversation)
- * @property {{q: string, a: string}[]} [answers]  answers to Claude's questions
- * @property {string} [text]            next task
+ * @property {{q: string, a: string}[]} [answers]  answers to Claude's questions — old shape, kept for one release
+ * @property {{q: number, options?: number[], other?: string}[]} [picks]  the wizard's answers by index
+ * @property {string} [text]            next task, or a free reply to Claude's question
  * @property {string} [message]         comment with a denial (goes to Claude)
  */
 

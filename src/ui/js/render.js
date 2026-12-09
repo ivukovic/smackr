@@ -87,6 +87,7 @@ export async function loadFeed(force) {
         S.animUpTo = Infinity;
       } else if (S.animUpTo === Infinity) S.animUpTo = S.feed.length ? S.feed[S.feed.length - 1].n : 0;
       S.feed = r.feed;
+      S.asks = r.asks || [];
       S.feedFor = s.id;
       S.feedSeq = s.seq;
       S.seen[s.id] = s.seq;

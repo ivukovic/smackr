@@ -9,6 +9,7 @@ const path = require('path');
 const crypto = require('crypto');
 const C = require('../config');
 const { t } = require('../i18n');
+const { redact } = require('../core/redact');
 
 const FILE = () => path.join(C.DATA_DIR, 'approve.json');
 const DEF = { enabled: false, waitSec: 120, away: false, awaySec: 900, loopGuard: false, budgetTokens: 0, budgetFivePct: 0 };
@@ -41,16 +42,101 @@ function update(patch) {
   return c;
 }
 const newId = () => crypto.randomBytes(16).toString('base64url');
+const MAX_OTHER = 1000;
+// Claude Code allows 1–4 questions with 2–4 options; anything beyond that is ignored
+const askQuestions = p => (p.questionsRaw || []).slice(0, 4);
+const askOptions = q => (q && Array.isArray(q.options) ? q.options : []).slice(0, 4);
+
+/**
+ * Turns the wizard's picks (indexes, never label text) into the official AskUserQuestion answers:
+ * keys are the exact question texts, values the exact labels (multi-select: an array, the Other text last).
+ * @returns {{ answers: Record<string, string|string[]>, list: {h: string, v: string}[] } | { error: string }}
+ */
+function answersFromPicks(p, picks) {
+  const qs = askQuestions(p);
+  const bad = { error: t('invalid answer') };
+  if (!Array.isArray(picks) || picks.length !== qs.length) return { error: t('Answer all the questions') };
+  const seen = new Set();
+  /** @type {Record<string, string|string[]>} */
+  const answers = {};
+  const list = [];
+  for (const pk of picks) {
+    const qi = pk && pk.q;
+    if (!Number.isInteger(qi) || qi < 0 || qi >= qs.length || seen.has(qi)) return bad;
+    seen.add(qi);
+    const q = qs[qi],
+      opts = askOptions(q);
+    const idx = Array.isArray(pk.options) ? pk.options : [];
+    if (!idx.every(i => Number.isInteger(i) && i >= 0 && i < opts.length) || new Set(idx).size !== idx.length) return bad;
+    if (pk.other !== undefined && typeof pk.other !== 'string') return bad;
+    const other = String(pk.other || '').trim();
+    if (other.length > MAX_OTHER) return { error: t('The answer is too long (max {n} characters)', { n: MAX_OTHER }) };
+    const labels = [...idx].sort((a, b) => a - b).map(i => String(opts[i].label));
+    let value;
+    if (q.multiSelect) {
+      if (!labels.length && !other) return { error: t('Answer all the questions') };
+      value = other ? [...labels, other] : labels;
+    } else {
+      if (labels.length + (other ? 1 : 0) !== 1) return bad;
+      value = labels[0] || other;
+    }
+    answers[String(q.question)] = value;
+    list.push({ h: String(q.header || q.question || ''), v: Array.isArray(value) ? value.join(', ') : value });
+  }
+  return { answers, list };
+}
+
+/** the old answer shape [{q, a}] (by question text; one release) → picks; a value that is not a label is free text */
+function picksFromOld(p, old) {
+  return askQuestions(p).map((q, qi) => {
+    const text = String(q.question || '');
+    const hit = old.find(x => x && (String(x.q) === text || String(x.q) === text.slice(0, String(x.q).length)));
+    const a = String((hit && hit.a) || '').trim();
+    const labels = askOptions(q).map(o => String(o.label));
+    if (labels.includes(a)) return { q: qi, options: [labels.indexOf(a)] };
+    if (q.multiSelect) {
+      const parts = a.split(', ');
+      const known = parts.filter(x => labels.includes(x));
+      const rest = parts.filter(x => !labels.includes(x)).join(', ');
+      return { q: qi, options: known.map(x => labels.indexOf(x)), other: rest };
+    }
+    return { q: qi, options: [], other: a };
+  });
+}
+
+/** pending questions of a session for the wizard: full texts (redacted for display) and option previews */
+function asksFor(sid) {
+  const out = [];
+  for (const p of pending.values())
+    if (p.sid === sid && p.kind === 'ask' && p.status === 'pending' && p.questionsRaw)
+      out.push({
+        id: p.id,
+        agent: p.agent,
+        questions: askQuestions(p).map(q => ({
+          q: redact(String(q.question || '')),
+          header: redact(String(q.header || '')),
+          multi: !!q.multiSelect,
+          options: askOptions(q).map(o => ({
+            label: redact(String(o.label || '')),
+            desc: redact(String(o.description || '')),
+            preview: o.preview ? redact(String(o.preview)).slice(0, 20000) : undefined,
+          })),
+        })),
+      });
+  return out;
+}
 
 /**
  * A new request for your decision (the hook is already waiting for it).
- * @param {{ id: string, kind?: 'perm'|'ask'|'next', event?: string, sid: string, agent: string, tool?: string, input?: any, detail?: string, questions?: any, waitSec?: number }} o
+ * @param {{ id: string, kind?: 'perm'|'ask'|'next', event?: string, sid: string, agent: string, tool?: string, input?: any, detail?: string, questions?: any, questionsRaw?: any[], waitSec?: number }} o
  * @returns {import('../types').PendingDecision|null}
  */
-function create({ id, kind = 'perm', event, sid, agent, tool, input, detail, questions, waitSec }) {
+function create({ id, kind = 'perm', event, sid, agent, tool, input, detail, questions, questionsRaw, waitSec }) {
   if (!id) return null;
+  // AskUserQuestion is answered by echoing Claude's questions unchanged, so keep the original
+  const raw = kind === 'ask' && Array.isArray(questionsRaw) && questionsRaw.length ? questionsRaw : null;
   if (pending.has(id)) return pending.get(id);
-  const t = C.clock.now();
+  const now = C.clock.now();
   /** @type {import('../types').PendingDecision} */
   const p = {
     id,
@@ -63,14 +149,15 @@ function create({ id, kind = 'perm', event, sid, agent, tool, input, detail, que
     input: input || null,
     detail,
     questions: questions || null,
-    t,
-    expires: t + (waitSec || cfg().waitSec) * 1000 + 5000,
+    questionsRaw: raw,
+    t: now,
+    expires: now + (waitSec || cfg().waitSec) * 1000 + 5000,
     status: 'pending',
     waiters: [],
   };
   pending.set(id, p);
   byToken.set(p.token, p);
-  setTimeout(() => expire(id), p.expires - t).unref();
+  setTimeout(() => expire(id), p.expires - now).unref();
   prune();
   onChange(p);
   return p;
@@ -85,10 +172,10 @@ function expire(id) {
 }
 
 /**
- * Your decision. behavior: perm → allow|deny · ask → answer|deny · next → next|done
+ * Your decision. behavior: perm → allow|deny · ask → answer|reply|deny · next → next|done
  * @param {string} idOrToken @param {string} behavior @param {import('../types').DecideOptions} [opts]
  */
-function decide(idOrToken, behavior, { byTokenOnly = false, via = '', answers, text, message } = {}) {
+function decide(idOrToken, behavior, { byTokenOnly = false, via = '', answers, picks, text, message } = {}) {
   const p = byTokenOnly ? byToken.get(idOrToken) : pending.get(idOrToken) || byToken.get(idOrToken);
   if (!p) return { ok: false, error: t('unknown request') };
   if (p.status !== 'pending')
@@ -97,14 +184,20 @@ function decide(idOrToken, behavior, { byTokenOnly = false, via = '', answers, t
       error: p.status === 'expired' ? t('expired — Claude asked you in the terminal') : t('already decided'),
       status: p.status,
     };
-  const allowed = { perm: ['allow', 'deny'], ask: ['answer', 'deny'], next: ['next', 'done'] }[p.kind];
-  if (!allowed.includes(behavior)) return { ok: false, error: 'krivi odgovor' };
+  const allowed = { perm: ['allow', 'deny'], ask: ['answer', 'reply', 'deny'], next: ['next', 'done'] }[p.kind];
+  if (!allowed.includes(behavior)) return { ok: false, code: 400, error: t('invalid answer') };
   if (p.kind === 'ask' && behavior === 'answer') {
-    const list = (Array.isArray(answers) ? answers : [])
-      .map(a => ({ q: String(a.q || '').slice(0, 300), a: String(a.a || '').slice(0, 1000) }))
-      .filter(a => a.a);
-    if (!list.length) return { ok: false, error: t('no answer') };
-    p.answers = list;
+    if (!p.questionsRaw) return { ok: false, code: 400, error: t('no answer') };
+    const x = answersFromPicks(p, Array.isArray(picks) ? picks : Array.isArray(answers) ? picksFromOld(p, answers) : null);
+    if ('error' in x) return { ok: false, code: 400, error: x.error };
+    p.answers = x.answers;
+    p.answerList = x.list;
+  }
+  if (p.kind === 'ask' && behavior === 'reply') {
+    const tx = String(text || '').trim();
+    if (!tx) return { ok: false, code: 400, error: t('no answer') };
+    if (tx.length > 4000) return { ok: false, code: 400, error: t('The answer is too long (max {n} characters)', { n: 4000 }) };
+    p.text = tx;
   }
   if (p.kind === 'perm' && behavior === 'deny' && message) p.message = String(message).trim().slice(0, 4000);
   if (p.kind === 'next' && behavior === 'next') {
@@ -145,9 +238,9 @@ function forAgent(sid, agent, kind) {
   return null;
 }
 function prune() {
-  const t = C.clock.now();
+  const now = C.clock.now();
   for (const [id, p] of pending)
-    if (t - p.t > 3600e3) {
+    if (now - p.t > 3600e3) {
       pending.delete(id);
       byToken.delete(p.token);
     }
@@ -184,12 +277,21 @@ function hookOutput(p) {
           };
     return JSON.stringify({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision } });
   }
-  if (p.kind === 'ask' && (p.status === 'answer' || p.status === 'deny')) {
-    // the answer goes back as the tool's deny reason — documented: Claude sees the reason and continues with it
+  if (p.kind === 'ask' && p.status === 'answer') {
+    // the official way (Claude Code ≥ 2.1.85): allow + the original questions + answers → a normal tool result
+    return JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'allow',
+        updatedInput: { questions: p.questionsRaw, answers: p.answers },
+      },
+    });
+  }
+  if (p.kind === 'ask' && (p.status === 'reply' || p.status === 'deny')) {
+    // updatedInput.response is not honoured from a hook (checked on Claude Code 2.1.340), so a free reply is a deny reason
     const reason =
-      p.status === 'answer'
-        ? 'The user already answered this question in Smackr (do not ask again, continue with this answer):\n' +
-          p.answers.map(a => (a.q ? '• ' + a.q + ' → ' : '• ') + a.a).join('\n')
+      p.status === 'reply'
+        ? 'The user answered in their own words instead of picking an option:\n' + p.text
         : 'The user chose not to answer this question (Smackr). Pick a reasonable approach yourself and continue.';
     return JSON.stringify({
       hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
@@ -239,13 +341,14 @@ module.exports = {
   decide,
   wait,
   forAgent,
+  asksFor,
   hookOutput,
   stopOutput,
   nudgeOutput,
   nextOutput,
   newId,
   get: id => pending.get(id),
-  byToken: t => byToken.get(t),
+  byToken: tok => byToken.get(tok),
   setOnChange(fn) {
     onChange = fn;
   },

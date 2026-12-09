@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.3.0 — Question wizard, answered the official way
+
+- **Claude's questions (`AskUserQuestion`) open as a wizard**, like in the terminal, on the computer and the phone:
+  one step per question (the header is the tab, ✓ when answered), options with descriptions, **Other…** for your own
+  words, multi-select where Claude allows it, then a **Review** step with *Edit* and **Submit answers**.
+  A single one-choice question is sent right after the tap, with a 3-second *Undo*.
+- Option **previews** are shown next to the options: markdown as text, HTML only inside a sandboxed `<iframe>`
+  (no scripts, no same origin, no forms).
+- Keyboard: `1`–`4`, `5`/`o` (Other), `Space`, `Enter`, `←`/`→`, `Esc`. Answers in progress are kept per question in
+  `sessionStorage` (switching views or reloading keeps them). If the question is answered elsewhere or expires, the
+  wizard closes with a short note.
+- **Claude gets a normal answer** instead of a denied tool call: the hook returns `allow` with `updatedInput`
+  (`questions` unchanged + `answers` keyed by the exact question text, values the exact labels, multi-select as an
+  array with your own text last). **Requires Claude Code 2.1.85 or newer**; with an older one, answer in the terminal.
+- *Reply in your own words instead…* sends a free reply. Checked on Claude Code 2.1.340: `updatedInput.response` set from
+  a hook is ignored ("The user did not answer the questions."), so the reply goes to Claude as the denial reason.
+- API: `POST /api/decide` for questions takes `picks` (`[{ q, options: [indexes], other }]`) and validates them
+  (400 with a reason); `behavior: "reply"` with `text`. The old `answers: [{ q, a }]` still works for this release.
+  `GET /api/feed` returns the waiting questions in full (`asks`). Invalid decisions now answer 400, not 409.
+- The conversation records one line, e.g. `Answer · Format → Summary · Sections → Introduction, FAQ` (redacted).
+- The mini window shows "❓ Claude asks: …" with an **Answer** button that opens the session.
+- Questions larger than 64 KB, and questions without their content (`SMACKR_MINIMAL`), are left to the terminal.
+- Fixed: in the main window, Skip, plan approval, "Finish for now" and other dock buttons threw
+  `Cannot access 't' before initialization` (a local variable shadowed the translator). A test now rejects any
+  local `t` in a file that imports the translator.
+
 ## 3.2.0 — Tailscale setup guide
 - **📱 Devices** shows a step-by-step guide until the phone can reach Smackr: install Tailscale on the computer, sign in, allow HTTPS once (with a direct link), install the app on the phone (a QR code to tailscale.com/download) and sign in **with the account Smackr shows** — then pair.
 - Finished steps are ticked; on the computer Smackr re-checks Tailscale every few seconds and as soon as it is ready the guide disappears — no restart needed. "Check again" does it on demand.

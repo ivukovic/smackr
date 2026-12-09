@@ -1,7 +1,7 @@
 // Smackr · 📌 mini window (Document Picture-in-Picture).
 import { t } from './i18n.js';
 import { $, REPLY_URL, S, activeLoop, esc, isOld, post, toast } from './core.js';
-import { canApprove } from './session.js';
+import { canAnswer, canApprove } from './session.js';
 import { select } from './render.js';
 const MINI_CSS = `body{margin:0;background:#0e0c14;color:#dcd9e5;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 .mh{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #211d2c;background:#0b0912;position:sticky;top:0}
@@ -31,7 +31,10 @@ function miniHTML() {
   for (const [st, s, a] of rows.slice(0, 12)) {
     const who = a.parent ? a.name : 'Claude';
     h += `<div class="mi" data-open="${esc(s.id)}"><div class="t"><span class="dot ${['w', 'l', 's', 'k'][st]}"></span>${esc(s.projectName)} · ${esc(who)}</div>`;
-    if (st === 0)
+    // a question is answered in the main window's wizard: the button opens that session there
+    if (st === 0 && canAnswer(a))
+      h += `<div class="q">❓ ${esc(who)} ${esc(a.waitMsg || '')}</div><div class="ab"><button class="go">${t('Answer')}</button></div>`;
+    else if (st === 0)
       h += `<div class="q">⏳ ${esc(a.waitMsg || t('waiting for your answer'))}</div><div class="ab">${canApprove(a) ? `<button class="ok" data-dec="allow" data-req="${esc(a.req)}">${t('✓ Allow')}</button><button class="no" data-dec="deny" data-req="${esc(a.req)}">${t('✗ Deny')}</button>` : `<a class="go" href="${REPLY_URL}" target="_blank" rel="noopener">${t('Reply ↗')}</a>`}</div>`;
     else if (st === 1) h += `<div class="d" style="color:#fda4af">↻ ${t('loop')}: ${esc(a.loop.tool)} ×${a.loop.count}</div>`;
     else h += `<div class="d">${a.tool ? esc(a.tool) + ' · ' : ''}${esc(a.detail || '')}</div>`;

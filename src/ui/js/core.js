@@ -29,6 +29,7 @@ export const S = {
   sel: null,
   view: 'session',
   feed: [],
+  asks: [], // full questions of the open session's waiting AskUserQuestion requests (for the wizard)
   feedFor: null,
   feedSeq: -1,
   open: new Set(),

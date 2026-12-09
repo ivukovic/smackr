@@ -122,13 +122,14 @@ function create({ lan = false, token = C.env('TOKEN') || '', tsUsers = C.env('TS
       input: r.input,
       detail: r.detail,
       questions: r.questions,
+      questionsRaw: r.questionsRaw,
       waitSec: r.wait,
     }),
   );
   approve.setOnChange(p => {
-    if (['allow', 'deny', 'answer', 'next', 'done', 'expired'].includes(p.status))
+    if (['allow', 'deny', 'answer', 'reply', 'next', 'done', 'expired'].includes(p.status))
       state.decided(p.sid, p.agent, p.kind === 'ask' && p.status === 'deny' ? 'done' : p.status, p.via === 'radar' ? '' : p.via, {
-        answers: p.answers,
+        answers: p.answerList,
         text: p.text,
       });
     broadcast();
