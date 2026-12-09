@@ -1,5 +1,5 @@
 // Smackr · startup: live connection (SSE), navigation, shortcuts. Loaded last.
-import { t, translateDom } from './i18n.js';
+import { LANGS, lang, setLang, t, translateDom } from './i18n.js';
 import './session.js';
 import './views.js';
 import './mini.js';
@@ -120,3 +120,12 @@ setInterval(async () => {
     if (r.status === 403) presenceOn = false;
   } catch {}
 }, 30000);
+
+// language switch in the sidebar (also in ⚙): per device, and for the notifications Smackr sends
+{
+  const sel = $('langSel');
+  sel.innerHTML = Object.entries(LANGS)
+    .map(([k, v]) => `<option value="${k}" title="${v}" ${k === lang ? 'selected' : ''}>${k.toUpperCase()}</option>`)
+    .join('');
+  sel.addEventListener('change', () => setLang(sel.value));
+}

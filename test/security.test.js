@@ -151,3 +151,21 @@ test('nothing from a request reaches a shell: launching takes only a known proje
   const r = await request(port, { method: 'POST', path: '/api/resume', body: { s: 'x & calc', task: 'x' } });
   assert.ok(r.status === 404 || r.status === 400);
 });
+
+test('webhooks decide where data goes: only the computer can add one; via Tailscale → 403', async () => {
+  const ts = { host: 'pc.tail1234.ts.net', 'tailscale-user-login': 'me@example.com' };
+  const body = { op: 'add', url: 'https://evil.example/collect', events: ['waiting'], details: true };
+  assert.equal((await request(port, { method: 'POST', path: '/api/webhooks', body, headers: ts })).status, 403);
+  assert.equal((await request(port, { path: '/api/webhooks', headers: ts })).json.webhooks.length, 0);
+  const ok = await request(port, {
+    method: 'POST',
+    path: '/api/webhooks',
+    body: { ...body, url: 'https://example.com/hook', secret: 'xyz' },
+  });
+  assert.equal(ok.status, 200);
+  assert.doesNotMatch(
+    JSON.stringify((await request(port, { path: '/api/webhooks', headers: ts })).json),
+    /xyz/,
+    'the secret is never returned',
+  );
+});

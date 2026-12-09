@@ -443,6 +443,7 @@ async function ensureInfo(force) {
   S.infoAt = Date.now();
   try {
     S.info = await (await fetch('/api/info')).json();
+    S.wh = await (await fetch('/api/webhooks')).json();
   } catch {
     S.info = null;
   }
@@ -519,6 +520,30 @@ function diagHTML(asEmpty) {
   return h;
 }
 
+// outgoing webhooks (changes only on the computer; the secret is never shown again)
+function webhooksHTML() {
+  const W = S.wh || { webhooks: [], events: [] };
+  const evName = {
+    waiting: tr('waiting for you'),
+    done: tr('done'),
+    loop: tr('loop'),
+    alert: tr('API error / blocked'),
+    ctx: tr('context'),
+  };
+  let h = `<h3>${tr('Webhooks')}</h3><div class="line m">${tr('Smackr POSTs JSON to your URL (Slack, Home Assistant, …): https only, minimal content unless “details” is on.')}</div>`;
+  for (const w of W.webhooks) {
+    const last = w.last ? (w.last.ok ? ' · ✓' : ' · ✗ ' + esc(w.last.error)) : '';
+    h += `<div class="line">${esc(new URL(w.url).host)} — ${w.events.map(e => esc(evName[e] || e)).join(', ')}${w.project ? ' · ' + esc(w.project) : ''}${w.hasSecret ? ' · 🔑' : ''}${last}
+      <button class="btn" data-act="wh-test" data-id="${esc(w.id)}">${tr('Test')}</button><button class="btn" data-act="wh-del" data-id="${esc(w.id)}">${tr('Remove')}</button></div>`;
+  }
+  h += `<div class="whform"><input id="whUrl" class="btn" placeholder="https://…" maxlength="2000">
+    <div>${W.events.map(e => `<label class="chk"><input type="checkbox" data-whev="${e}" ${e === 'waiting' ? 'checked' : ''}> ${esc(evName[e] || e)}</label>`).join('')}</div>
+    <input id="whSecret" class="btn" placeholder="${tr('Secret (optional, sent as X-Smackr-Secret)')}" maxlength="500">
+    <textarea id="whTpl" class="btn" placeholder="${tr('Template (optional), e.g. {"text": "{title} — {text}"}')}" maxlength="4000"></textarea>
+    <label class="chk"><input type="checkbox" id="whDetails"> ${tr('Details (prompts, commands) — they leave this computer')}</label>
+    <div class="btns"><button class="btn pri" data-act="wh-add">${tr('Add webhook')}</button></div></div>`;
+  return h;
+}
 function renderModal() {
   const i = S.info;
   let h = `<h2>${tr('Settings')} <button class="btn" data-act="close">✕</button></h2>`;
@@ -590,6 +615,7 @@ function renderModal() {
     h += `<h3>${tr('Browser notifications')}</h3>`;
     h += `<label class="chk"><input type="checkbox" data-act="bnotify" ${S.notifyLocal ? 'checked' : ''}> ${tr('Browser notification when someone is waiting or in a loop (while Smackr is open — e.g. on the phone)')}</label>`;
     h += `<label class="chk"><input type="checkbox" data-act="sound" ${S.sound ? 'checked' : ''}> ${tr('Sound')}</label>`;
+    h += webhooksHTML();
     h += `<h3>${tr('Language')}</h3>`;
     h += `<label class="chk">${tr('Language on this device and in notifications')}: <select data-act="lang" class="btn">${Object.entries(
       LANGS,
@@ -644,6 +670,30 @@ document.addEventListener('click', async e => {
     const r = await post('/api/desktop-test');
     toast(r.ok ? tr('A notification should pop up') : tr('Failed'));
     return;
+  }
+  if (act === 'wh-add' || act === 'wh-del' || act === 'wh-test') {
+    const body =
+      act === 'wh-add'
+        ? {
+            op: 'add',
+            url: $('whUrl').value,
+            events: [...document.querySelectorAll('[data-whev]:checked')].map(x => x.dataset.whev),
+            secret: $('whSecret').value,
+            template: $('whTpl').value,
+            details: $('whDetails').checked,
+          }
+        : { op: act === 'wh-del' ? 'delete' : 'test', id: a.dataset.id };
+    const r = await post('/api/webhooks', body);
+    if (r.webhooks) S.wh.webhooks = r.webhooks;
+    toast(
+      r.error ||
+        (act === 'wh-test'
+          ? r.result && r.result.ok
+            ? tr('Delivered')
+            : tr('Not delivered: {err}', { err: (r.result && r.result.error) || '' })
+          : tr('Saved')),
+    );
+    return renderModal();
   }
   if (act === 'push-test') {
     const r = await post('/notify/test');

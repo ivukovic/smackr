@@ -27,6 +27,7 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 |---|---|---|
 | | `main.js` | commands (`start`, `hook`, `statusline`, `uninstall`, `autostart`, `build-exe`), startup |
 | | `config.js`, `log.js` | paths, port, thresholds, clock (replaceable in tests); log file with rotation |
+| | `doctor.js`, `demo.js` | `smackr doctor` checks; `smackr --demo` sample sessions (throwaway folder) |
 | | `i18n.js` | server-side translations: `t('English text')`, language preference in `prefs.json` |
 | | `assets.js` | UI files from `src/ui` (replaced with embedded content in the build) |
 | `hook/` | `runner.js` | what Claude Code runs for every event: sends the event, waits for a decision if needed, prints the answer |
@@ -59,6 +60,7 @@ When Smackr needs your decision (permission, question, plan, next task), the hoo
 | | `qr.js` | dependency-free QR encoder |
 | | `tailscale.js` | Tailscale Serve and the remembered address of the computer |
 | `notify/` | `ntfy.js`, `webpush.js`, `desktop.js` | phone notifications (ntfy, Web Push) and the Windows toast |
+| | `webhooks.js` | outgoing webhooks (https, minimal content, template, secret, one retry) |
 | | `presence.js` | "at the computer" (Smackr in use here, or a terminal prompt) → phone pushes wait |
 | `server/` | `index.js` | assembles the server: access → pairing → routes → static files; live stream |
 | | `auth.js` | access levels (`local`, `device`, `net`, `unpaired`), Tailscale identity, rate limiting |

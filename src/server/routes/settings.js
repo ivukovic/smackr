@@ -5,6 +5,7 @@ const { t } = i18n;
 const hooks = require('../../hook/install');
 const claudeVersion = require('../../hook/claude-version');
 const presence = require('../../notify/presence');
+const webhooks = require('../../notify/webhooks');
 const autostart = require('../../win/autostart');
 const ntfy = require('../../notify/ntfy');
 const webpush = require('../../notify/webpush');
@@ -35,6 +36,20 @@ module.exports = function settings(r, app) {
       hooks.write(install);
     }),
   );
+  // outgoing webhooks: read anywhere (secrets masked), changed only on the computer — a URL decides where data goes
+  r.get('/api/webhooks', () => ({ webhooks: webhooks.publicList(), events: webhooks.EVENTS }));
+  r.post('/api/webhooks', async ({ body, acc }) => {
+    if (!acc || acc.level !== 'local') throw httpError(403, t('this can only be changed on the computer Smackr runs on'));
+    try {
+      if (body.op === 'add') webhooks.add(body);
+      else if (body.op === 'delete') webhooks.remove(String(body.id || ''));
+      else if (body.op === 'test') return { ok: true, result: await webhooks.test(String(body.id || '')), webhooks: webhooks.publicList() };
+      else throw new Error(t('invalid answer'));
+    } catch (e) {
+      throw httpError(400, e.message);
+    }
+    return { ok: true, webhooks: webhooks.publicList() };
+  });
   // Smackr opened on this computer is in use → the phone stays quiet for a while (no body, no data)
   r.post('/api/presence', ({ acc }) => {
     if (!acc || acc.level !== 'local') throw httpError(403, t('this can only be changed on the computer Smackr runs on'));

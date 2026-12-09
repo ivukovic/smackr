@@ -166,6 +166,7 @@ Run a task in a known project at a set time as a launched session. Waits until l
 
 ## Acceptance (3.4.0)
 
-- [ ] A2, A3, A4, A5, B4 built with their tests; open ❓ points decided by Igor first.
-- [ ] `npm run check` passes; CHANGELOG 3.4.0, README, `docs/ARCHITECTURE.md` updated.
-- [ ] Playwright smoke on desktop and phone, English and Croatian.
+- [x] A2, A3, A4, A5, B4 built with their tests (3.4.0); B2, C1 in 3.5.0. Webhooks: added/removed only on the
+      computer; the session title (= first prompt) is left out unless "details" is on.
+- [x] `npm run check` passes; CHANGELOG 3.4.0, README, `docs/ARCHITECTURE.md` updated.
+- [x] Playwright smoke on desktop and phone, English and Croatian.

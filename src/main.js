@@ -4,6 +4,8 @@
 //   smackr                 start (sets up hooks and Tailscale, opens the browser)
 //   smackr autostart [off] start automatically at login
 //   smackr uninstall       remove hooks and autostart
+//   smackr doctor          check the setup (exit code 1 on a problem)
+//   smackr --demo          sample sessions in a throwaway folder
 //   smackr build-exe       build a standalone Smackr.exe
 //   smackr hook            (internal — called by Claude Code)
 const fs = require('fs');
@@ -11,10 +13,20 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const cp = require('child_process');
+
+// --demo: a throwaway data folder, Claude config folder and port — never touches ~/.smackr or ~/.claude
+const DEMO = process.argv.includes('--demo');
+if (DEMO) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'smackr-demo-'));
+  process.env.SMACKR_DATA_DIR = dir;
+  process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude');
+  if (!process.env.SMACKR_PORT) process.env.SMACKR_PORT = '4799';
+}
 const C = require('./config');
 
 const CMD = process.argv[2] || '';
-const has = f => process.argv.includes(f);
+// the demo never writes hooks or the status line and never sets up Tailscale
+const has = f => process.argv.includes(f) || (DEMO && ['--no-hooks', '--no-statusline', '--no-tailscale'].includes(f));
 
 function openBrowser(url) {
   if (has('--no-open')) return;
@@ -74,8 +86,10 @@ function start() {
 
   log.info('\n  Smackr ' + C.VERSION + (C.IS_EXE ? ' (exe)' : '') + '\n');
   fs.mkdirSync(C.DATA_DIR, { recursive: true });
-  cleanupOldWindowsInstall(log);
-  if (autostart.migrateLegacy()) log.info('  Autostart moved from Claude Radar to Smackr.');
+  if (!DEMO) {
+    cleanupOldWindowsInstall(log);
+    if (autostart.migrateLegacy()) log.info('  Autostart moved from Claude Radar to Smackr.');
+  }
   const cc = require('./hook/claude-version').check();
   if (cc.ok === false)
     log.error(
@@ -123,6 +137,7 @@ function start() {
   push.start();
   require('./notify/desktop').start();
   require('./notify/webpush').start();
+  require('./notify/webhooks').start();
   const saver = setInterval(() => state.save(), 15000);
   saver.unref();
   // also save ~1 s after a change: on Windows, closing the window or Task Manager kills Smackr without a signal
@@ -181,6 +196,10 @@ function start() {
   const host = server.ctx.lan ? '0.0.0.0' : '127.0.0.1';
   server.listen(C.PORT, host, () => {
     log.info('  Smackr:    http://localhost:' + C.PORT);
+    if (DEMO) {
+      require('./demo').load();
+      log.info('  DEMO:      sample sessions in ' + C.DATA_DIR + ' — nothing of yours is touched');
+    }
     if (server.ctx.lan) {
       const ips = Object.values(os.networkInterfaces())
         .flat()
@@ -192,7 +211,7 @@ function start() {
       server.ctx.ts = tailscale.setup(C.PORT, { openBrowser });
       log.info('  Phone:     ' + (server.ctx.ts.url ? server.ctx.ts.url + '   (only your devices in Tailscale)' : server.ctx.ts.note));
     }
-    if (!autostart.enabled()) log.info('\n  Tip:       ' + C.CLI + ' autostart   → starts automatically at login');
+    if (!DEMO && !autostart.enabled()) log.info('\n  Tip:       ' + C.CLI + ' autostart   → starts automatically at login');
     log.info('\n  Leave this window open (or turn on autostart in ⚙). Ctrl+C = stop.\n');
     openBrowser('http://localhost:' + C.PORT);
   });
@@ -206,6 +225,8 @@ function help() {
       '  ' + C.CLI + '                 start Smackr',
       '  ' + C.CLI + ' autostart       start automatically at login   (autostart off = turn off)',
       '  ' + C.CLI + ' uninstall       remove hooks and autostart',
+      '  ' + C.CLI + ' doctor          check the setup and say what to fix',
+      '  ' + C.CLI + ' --demo          try Smackr with sample sessions (touches nothing of yours)',
       '  ' + C.CLI + ' build-exe       build a standalone Smackr.exe',
       '  ' + C.CLI + ' version',
       '',
@@ -240,6 +261,9 @@ switch (CMD) {
     console.log(on ? 'Autostart turned on: ' + require('./win/autostart').file() : 'Autostart turned off.');
     break;
   }
+  case 'doctor':
+    require('./doctor').run();
+    break;
   case 'build-exe':
     if (!require('./win/exe').build()) process.exitCode = 1;
     break;

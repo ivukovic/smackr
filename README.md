@@ -239,6 +239,8 @@ Smackr is in **English** by default. To switch to **Croatian (Hrvatski)**: ⚙ �
 |---|---|
 | `smackr` | start (hooks, status line, Tailscale, browser) |
 | `smackr autostart` / `autostart off` | start at login (Windows Startup, macOS LaunchAgent, Linux XDG) |
+| `smackr doctor` | check the setup and say what to fix (exit code 1 on a problem) |
+| `smackr --demo` | try Smackr with sample sessions in a throwaway folder (port 4799) — touches nothing of yours |
 | `smackr uninstall` | remove the hooks and status line (restores your old one) |
 | `smackr build-exe` | build `Smackr.exe` |
 | `smackr version` / `help` | |

@@ -762,3 +762,21 @@ pre.log {
   z-index: 40;
   display: none;
 }
+
+/* ⚙ → Webhooks: the add form */
+.whform {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.whform input.btn,
+.whform textarea.btn {
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+.whform textarea.btn {
+  min-height: 56px;
+  font-family: ui-monospace, monospace;
+}

@@ -32,7 +32,7 @@ The filtered list of what Smackr will get, what waits, and what it will not do. 
 | Quiet the phone while I'm at the computer | No double buzzing | 010 A5 |
 | Resume any session (copy `claude --resume <id>`, or resume as launched session) | Pick up ended work in one tap | 010 B4 |
 
-### 3.5.0 — hardening and tooling
+### 3.5.0 — hardening and tooling ✓ done
 
 | Item | Why | Spec |
 |---|---|---|
@@ -85,6 +85,7 @@ The filtered list of what Smackr will get, what waits, and what it will not do. 
 
 | Version | Highlights |
 |---|---|
+| 3.5.0 | Security review as tests (JSON-only POST, no lockout from this computer), outgoing webhooks, `smackr doctor` / `--demo`, language switch in the sidebar |
 | 3.4.0 | Waiting times, conflict warning, context alert, quiet phone at the computer, resume any session |
 | 3.3.0 | Question wizard with official answers; free reply as a deny reason (checked: `updatedInput.response` is ignored from hooks); only the current Claude Code (2.1.340+), `--basic` removed; API errors, permission mode chip, auto mode blocks |
 | 3.2.0 | Tailscale setup guide in 📱 Devices; Windows test fixes; state saved ~1 s after changes |

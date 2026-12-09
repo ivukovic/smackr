@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.5.0 — Hardening and tooling (in progress)
+## 3.5.0 — Hardening and tooling
 
 - **Security review as tests** (`test/security.test.js`): OpenCode's attack classes replayed against the real server —
   cross-origin simple POSTs (`text/plain`, form, `no-cors`, `Origin: null`) to every endpoint, DNS rebinding with
@@ -12,6 +12,17 @@
   - **a DNS-rebinding page could lock you out of your own Smackr** for 10 minutes: failed attempts from this computer
     (loopback) no longer count towards the attempt limit, which stays for LAN and Tailscale addresses;
   - `/event` answers an oversized body with 413 (was 400); two server error texts were still Croatian.
+- **Outgoing webhooks** (⚙ → Webhooks): POST JSON to Slack, Home Assistant or anything for waiting / done / loop /
+  API error & blocked / context. https only (http only to this computer), no credentials in the URL, project filter,
+  optional secret (`X-Smackr-Secret`, stored 0600, never shown again), optional template with `{placeholders}`.
+  **Minimal content by default** — no prompts, commands or session titles unless "details" is on. 5 s timeout, no
+  redirects, one retry; the last result shows in ⚙. Added and removed only on the computer.
+- **`smackr doctor`**: every check from the ⚙ diagnostics in the terminal (Claude Code version, hooks, status line,
+  last hook call, server, Tailscale, notifications, webhooks, autostart, data folder) with a hint per problem; exit
+  code 1 when something is broken.
+- **`smackr --demo`**: sample sessions (a question, a plan, a loop, a conflict, an API error, an auto mode block) in a
+  throwaway data folder on port 4799 — never writes hooks and touches nothing of yours. For trying the UI and screenshots.
+- **Language switch in the sidebar** (next to Overview / Clear), not only in ⚙.
 
 ## 3.4.0 — Supervising many agents
 
