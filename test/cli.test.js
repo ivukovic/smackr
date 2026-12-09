@@ -113,7 +113,13 @@ test('status line: start connects it, my old one is shown, and the limits reach 
   let r = cp.spawnSync(st.command, { shell: true, env: env(), input, encoding: 'utf8', timeout: 5000 });
   assert.equal(r.status, 0);
   assert.match(r.stdout, /◉ Smackr · Opus · 5h 61%/);
-  await waitFor(async () => (await request(port, { path: '/api/usage' })).json.limits.five?.pct === 61);
+  // The status line gives its POST only 400 ms and Claude Code runs it again on the next refresh;
+  // on a slow CI runner the first POST can be dropped, so refresh like Claude Code does.
+  await waitFor(async () => {
+    if ((await request(port, { path: '/api/usage' })).json.limits.five?.pct === 61) return true;
+    cp.spawnSync(st.command, { shell: true, env: env(), input, encoding: 'utf8', timeout: 5000 });
+    return false;
+  }, 10000);
   // with my existing status line: that one is shown
   fs.writeFileSync(
     path.join(sb.env.SMACKR_DATA_DIR, 'statusline-orig.json'),
