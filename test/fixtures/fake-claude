@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+'use strict';
+// Fake `claude -p` for the tests: records the arguments and stdin, then fires the real Smackr hooks the way Claude Code does.
+const fs = require('fs');
+const path = require('path');
+const cp = require('child_process');
+const args = process.argv.slice(2);
+const sid = args[args.indexOf(args.includes('--resume') ? '--resume' : '--session-id') + 1];
+const LOG = path.join(process.env.FAKE_CLAUDE_DIR, sid + '.jsonl');
+const note = o => fs.appendFileSync(LOG, JSON.stringify(o) + '\n');
+const settings = JSON.parse(fs.readFileSync(path.join(process.env.CLAUDE_CONFIG_DIR, 'settings.json'), 'utf8'));
+const fire = e => new Promise(res => {
+  const p = cp.spawn(settings.hooks[e.hook_event_name][0].hooks[0].command, { shell: true, env: process.env });
+  let out = ''; p.stdout.on('data', c => out += c); p.on('close', () => res(out.trim())); p.stdin.end(JSON.stringify({ session_id: sid, cwd: process.cwd(), ...e }));
+});
+let stdin = ''; process.stdin.on('data', c => stdin += c);
+process.stdin.on('end', async () => {
+  note({ args, stdin, cwd: process.cwd(), launched: process.env.SMACKR_LAUNCHED });
+  await fire({ hook_event_name: 'SessionStart', source: args.includes('--resume') ? 'resume' : 'startup' });
+  await fire({ hook_event_name: 'UserPromptSubmit', prompt: stdin });
+  if (/spavaj/.test(stdin)) { await fire({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: 'a' } }); setInterval(() => {}, 1000); return; }
+  note({ read: await fire({ hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: path.join(process.cwd(), 'README.md') } }) });
+  const o = await fire({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_use_id: 'b1', tool_input: { command: 'npm test' } });
+  note({ bash: o });
+  if (/"allow"/.test(o)) await fire({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_use_id: 'b1', tool_input: { command: 'npm test' }, tool_response: {} });
+  note({ stop: await fire({ hook_event_name: 'Stop', last_assistant_message: 'Tests pass.' }) });
+  process.exit(0);
+});

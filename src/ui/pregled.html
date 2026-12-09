@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Smackr">
+<title>Smackr</title>
+<link rel="icon" href="/radar.ico">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/pregled.css">
+</head>
+<body>
+<header>
+  <h1><span class="conn" id="conn"></span>Smackr <a href="/" class="btn" style="font-size:12px;font-weight:500;text-decoration:none;margin-left:6px" data-i18n-title="Chat view" title="Chat view">💬 <span data-i18n="Chats">Chats</span></a></h1>
+  <div class="stats" id="stats"></div>
+  <div class="spacer"></div>
+  <div class="ctl">
+    <button class="ftoggle" id="ftoggle" data-i18n="filters">filters</button>
+    <label><input type="checkbox" id="showOld"> <span data-i18n="show finished">show finished</span></label>
+    <label><input type="checkbox" id="sound"> <span data-i18n="sound when someone is waiting">sound when someone is waiting</span></label>
+    <button id="clear" data-i18n-title="Delete finished and inactive sessions" title="Delete finished and inactive sessions" data-i18n="clear">clear</button>
+    <button id="gearBtn" class="gear" data-i18n-title="Settings and diagnostics" title="Settings and diagnostics">⚙</button>
+  </div>
+</header>
+<div class="fbar" id="fbar">
+  <input type="search" id="q" data-i18n-placeholder="Search: prompt, agent, command, file…" placeholder="Search: prompt, agent, command, file…" autocomplete="off">
+  <div class="seg" data-k="time">
+    <button data-v="15m">15 min</button><button data-v="1h">1 h</button><button data-v="today" data-i18n="today">today</button><button data-v="all" data-i18n="all">all</button>
+  </div>
+  <div class="seg" data-k="kind">
+    <button data-v="all" data-i18n="all agents">all agents</button><button data-v="main" data-i18n="main">main</button><button data-v="sub" data-i18n="subagents">subagents</button>
+  </div>
+  <select id="agentName" data-i18n-title="Agent type" title="Agent type"></select>
+  <select id="tool" data-i18n-title="Tool" title="Tool"></select>
+  <label><input type="checkbox" id="errors"> <span data-i18n="errors only">errors only</span></label>
+  <select id="sort" data-i18n-title="Sorting" title="Sorting">
+    <option value="prio" data-i18n="sort: needs attention first">sort: needs attention first</option>
+    <option value="recent" data-i18n="sort: latest activity">sort: latest activity</option>
+    <option value="oldest" data-i18n="sort: oldest first">sort: oldest first</option>
+    <option value="tools" data-i18n="sort: most tools">sort: most tools</option>
+    <option value="project" data-i18n="sort: by project">sort: by project</option>
+  </select>
+  <button class="reset" id="reset" data-i18n="reset filters">reset filters</button>
+  <span class="info" id="info"></span>
+</div>
+<div class="modal" id="modal"><div class="card" id="modalCard"></div></div>
+<div class="toast" id="toast"></div>
+<div class="wrap">
+  <aside id="projects"></aside>
+  <main id="main"></main>
+</div>
+<script type="module" src="/js/pregled.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "smackr",
+  "version": "3.2.0",
+  "description": "Smack talk with your Claude Code agents — see who is working, who is waiting and who is looping, and answer them from your computer or phone",
+  "keywords": [
+    "claude",
+    "claude-code",
+    "anthropic",
+    "hooks",
+    "dashboard",
+    "agents",
+    "pwa",
+    "tailscale"
+  ],
+  "homepage": "https://github.com/ivukovic/smackr#readme",
+  "bugs": {
+    "url": "https://github.com/ivukovic/smackr/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ivukovic/smackr.git"
+  },
+  "license": "MIT",
+  "author": "Igor Vuković",
+  "private": true,
+  "bin": {
+    "smackr": "dist/smackr.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "test": "node scripts/build.js && node --test --test-concurrency=1",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"scripts/**/*.js\" \"test/**/*.js\" eslint.config.js",
+    "format:check": "prettier --check \"src/**/*.{js,css}\" \"scripts/**/*.js\" \"test/**/*.js\" eslint.config.js",
+    "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
+    "coverage": "node scripts/build.js && node --test --test-concurrency=1 --experimental-test-coverage",
+    "start": "node src/main.js",
+    "build-exe": "node scripts/build.js && node dist/smackr.js build-exe"
+  },
+  "devDependencies": {
+    "eslint": "^10.1.0",
+    "prettier": "^3.8.1",
+    "typescript": "^7.0.2",
+    "@types/node": "^22.0.0"
+  }
+}

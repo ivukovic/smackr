@@ -1,0 +1,19 @@
+{
+  // Type checking without TypeScript in the code: JSDoc in .js files (`npm run typecheck`).
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": false,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true
+  },
+  "include": ["src/**/*.js", "scripts/**/*.js"],
+  "exclude": ["src/ui/**", "dist", "node_modules"]
+}

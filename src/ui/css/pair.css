@@ -1,0 +1,132 @@
+/* Smackr · pairing a device with a code. */
+:root {
+  --bg: #0e0c14;
+  --card: #14111c;
+  --line: #241f31;
+  --txt: #e7e3f0;
+  --dim: #9a93ab;
+  --dim2: #6f6882;
+  --mid: #5b3fa0;
+  --work: #3fb489;
+  --bad: #d9536b;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font:
+    16px/1.5 Inter,
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 18px calc(28px + env(safe-area-inset-bottom));
+}
+.card {
+  width: min(420px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #2a1d4d, #5b3fa0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+.logo svg {
+  width: 28px;
+  height: 28px;
+}
+h1 {
+  font-size: 21px;
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+p {
+  margin: 0 0 18px;
+  color: var(--dim);
+  font-size: 14.5px;
+}
+label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--dim);
+  margin: 14px 0 6px;
+}
+input {
+  width: 100%;
+  background: #0b0912;
+  border: 1px solid #2a2438;
+  border-radius: 11px;
+  color: var(--txt);
+  font: inherit;
+  padding: 12px 13px;
+  outline: none;
+}
+input:focus {
+  border-color: var(--mid);
+  box-shadow: 0 0 0 3px rgba(91, 63, 160, 0.22);
+}
+#code {
+  font-family: ui-monospace, 'JetBrains Mono', Consolas, monospace;
+  font-size: 22px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+}
+button {
+  width: 100%;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--mid);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 650;
+  font-size: 15.5px;
+  padding: 13px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+}
+.msg {
+  margin-top: 14px;
+  font-size: 14px;
+  min-height: 20px;
+}
+.msg.bad {
+  color: #f0a3b1;
+}
+.msg.ok {
+  color: #9fe3c8;
+}
+.help {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--dim2);
+  font-size: 13px;
+}
+.help b {
+  color: var(--dim);
+}

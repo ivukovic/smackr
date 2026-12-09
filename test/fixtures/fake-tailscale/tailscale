@@ -1,0 +1,15 @@
+#!/usr/bin/env node
+// Fake `tailscale` CLI for the tests. FAKE_TS_STATE: stopped | approve | ok (default ok).
+const a = process.argv.slice(2).join(' ');
+const st = process.env.FAKE_TS_STATE || 'ok';
+if (a === 'version') return console.log('1.80.0');
+if (a === 'status --json') {
+  if (st === 'stopped') return console.log('{"BackendState":"NeedsLogin","Self":{}}');
+  return console.log(JSON.stringify({ Self: { DNSName: 'my-pc.tail1234.ts.net.', UserID: 42 }, User: { 42: { LoginName: 'igor@example.com' } } }));
+}
+if (a === 'serve status') return console.log('No serve config');
+if (a.startsWith('serve --bg')) {
+  if (st === 'approve') return console.log('Serve is not enabled on your tailnet.\nTo enable, visit:\n\n         https://login.tailscale.com/f/serve?node=abc123\n');
+  return console.log('Available within your tailnet: https://my-pc.tail1234.ts.net/');
+}
+process.exit(1);

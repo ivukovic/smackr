@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0912">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Smackr">
+<title>Smackr</title>
+<link rel="icon" href="/radar.ico">
+<link rel="apple-touch-icon" href="/icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/theme.css">
+<link rel="stylesheet" href="/css/control.css">
+<link rel="stylesheet" href="/css/devices.css">
+</head>
+<body>
+<aside id="side">
+  <div class="ws"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="8" opacity=".55"/><path d="M12 12l5-5"/><circle cx="12" cy="12" r="1.6" fill="#fff"/></svg></span><b>Smackr</b><span class="conn" id="conn" data-i18n-title="connection to Smackr" title="connection to Smackr"></span><button class="ib" id="miniBtn" data-i18n-title="Mini window, always on top" title="Mini window, always on top">📌</button><a class="ib" href="/pregled#postavke" data-i18n-title="Settings" title="Settings">⚙</a></div>
+  <div class="search"><span>⌕</span><input id="q" type="search" data-i18n-placeholder="Search projects or sessions" placeholder="Search projects or sessions" autocomplete="off"></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="it" id="pushItem" style="margin:0 8px 6px"><span class="hash">🔔</span><span class="nm" id="pushTxt" data-i18n="Notifications on this device">Notifications on this device</span></div>
+  <div class="foot"><a href="/pregled" data-i18n-title="Table overview with filters" title="Table overview with filters">▦ <span data-i18n="Overview">Overview</span></a><button id="clear" data-i18n-title="Remove finished and old sessions" title="Remove finished and old sessions" data-i18n="Clear">Clear</button></div>
+</aside>
+<main id="main">
+  <div class="top">
+    <button class="ib burger" id="burger" data-i18n-title="Projects" title="Projects">☰</button>
+    <div class="ttl" id="ttl"></div>
+    <div class="members" id="members"></div>
+    <div id="topAct"></div>
+  </div>
+  <div id="feed"></div>
+  <button class="jump" id="jump" data-i18n="↓ New messages">↓ New messages</button>
+  <div class="dock" id="dock"></div>
+  <div class="qbox" id="qbox" style="display:none"></div>
+</main>
+<a class="replybar" id="replybar" href="https://claude.ai/code" target="_blank" rel="noopener"><span><span data-i18n="⏳ Claude is waiting for your answer">⏳ Claude is waiting for your answer</span><small id="replyTxt"></small></span><span data-i18n="Reply ↗">Reply ↗</span></a>
+<nav class="tabs" id="tabs">
+  <button data-tab="waiting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2c0 5 10 6 10 10S7 17 7 22M17 2c0 5-10 6-10 10s10 5 10 10"/></svg><span data-i18n="Waiting">Waiting</span><span class="badge y" id="tbW" hidden></span></button>
+  <button data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg><span data-i18n="Active">Active</span><span class="badge" id="tbL" hidden></span></button>
+  <button data-tab="usage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/></svg><span data-i18n="Usage">Usage</span><span class="badge" id="tbU" hidden></span></button>
+  <button data-tab="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span data-i18n="Chats">Chats</span></button>
+  <a href="/pregled#postavke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="Settings">Settings</span></a>
+</nav>
+<div class="sheet" id="sheet"><div class="panel"><div class="ph"><b id="sheetTtl">Changes</b><span id="sheetSub" class="chip"></span><button class="ib" id="sheetX" data-i18n-title="Close" title="Close" style="font-size:18px">✕</button></div><div class="pb" id="sheetBody"></div></div></div>
+<button class="fab" data-act="launch" data-i18n-title="New Claude session" title="New Claude session">＋</button>
+<div id="miniRoot"></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
