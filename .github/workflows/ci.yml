@@ -42,6 +42,8 @@ jobs:
   exe:
     name: Smackr.exe
     needs: test
+    # a test job that GitHub cancels (no macOS runner free) must not block the exe; a failed test still does
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: windows-latest
     env:
       HAS_CERT: ${{ secrets.WIN_CERT_PFX != '' }}
@@ -87,7 +89,7 @@ jobs:
 
   release:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.exe.result == 'success' }}
     needs: exe
     runs-on: ubuntu-latest
     permissions:
