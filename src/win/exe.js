@@ -7,7 +7,9 @@ const os = require('os');
 const cp = require('child_process');
 const C = require('../config');
 
-const FUSE = 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2';
+// Never write the fuse as one literal: this file is bundled into the app blob that gets injected, and postject
+// refuses a binary that holds the fuse twice.
+const FUSE = ['NODE_SEA_FUSE', 'fce680ab2cc467b6e072b8b5df1996b2'].join('_');
 
 /** how many times `needle` occurs in `buf` */
 function countOf(buf, needle) {
@@ -78,7 +80,7 @@ function build({ out } = {}) {
         ),
       );
     }
-    // postject refuses a runtime that holds the fuse string more than once (seen with some Node builds): say so up front
+    // postject refuses a binary that holds the fuse string more than once: say so up front
     const copies = countOf(fs.readFileSync(out), FUSE);
     if (copies !== 1)
       throw new Error(
