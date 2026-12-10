@@ -5,6 +5,11 @@
 ![Dependencies](https://img.shields.io/badge/dependencies-0-3fb489)
 ![License](https://img.shields.io/badge/license-MIT-informational)
 
+> [!WARNING]
+> **Smackr is in early beta.** Expect bugs, rough edges and breaking changes between versions. Several parts have not yet been
+> tested on real systems (the Windows `Smackr.exe`, phone pairing over Tailscale, Web Push). Use it at your own risk and
+> please [report issues](https://github.com/ivukovic/smackr/issues).
+
 > *Smack talk with your Claude Code agents — from anywhere.*
 
 **A live view of your Claude Code agents, and a way to answer them — on your computer and on your phone.**
